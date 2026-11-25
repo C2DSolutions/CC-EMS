@@ -515,9 +515,9 @@ Two items sometimes proposed for this list are **already built**, not planned: d
 
 #### Known issues (not caused by the AI work)
 
-- [ ] `tests/test_finance.py` hangs after `test_retrieve_invoice`.
+- [x] `tests/test_finance.py` no longer hangs: the full backend suite completes in CI.
 - [x] Report cards, transcripts, grades and fee documents (receipts, invoice PDFs, the older result-card and fee-receipt downloads) are checked on the server so a family or student only gets their own, and the school-wide finance PDFs are for finance staff (tests: `test_demo_audit.py`, `test_finance_documents_access.py`). The Analytics page can only list students the login is allowed to see.
-- [ ] `npm run lint` doesn't run: ESLint 9 needs an `eslint.config.js`.
+- [x] `npm run lint` has an ESLint 9 flat config (`frontend/eslint.config.js`). `any` and unused variables are warnings for now.
 - [ ] `frontend/src/i18n/locales.test.ts` fails for most languages: the locale files are out of sync with `en.json`.
 - [x] Timetable and cover rules, teacher-to-subject validation, and one import/export format are done (see the two sections above).
 - [ ] The data pack does not yet cover gradebook scores, library, transport, cafeteria, inventory, behaviour or certificates; use the technical export in Settings > Security > Data for those.
