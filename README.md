@@ -508,7 +508,7 @@ Two items sometimes proposed for this list are **already built**, not planned: d
 
 - [ ] Run ML training and bulk AI jobs as background jobs, with progress shown in the app.
 - [ ] Retrain the risk models on real school data and track model versions.
-- [ ] Consent and data-deletion handling for face recognition.
+- [x] Consent and data-deletion handling for face recognition: a per-child question is added when a school turns the feature on; a face is registered or matched only after a parent says yes, and a "no" deletes the stored face (`tests/test_face_consent.py`).
 - [ ] Automated AI quality tests: sample questions per role, prompt-injection and role-escalation checks.
 - [ ] An admin dashboard for AI usage, cost per school and feedback.
 - [x] Privacy note for schools, per-school AI opt-out, and a retention rule for saved AI chats (Settings > Security; see [docs/CLIENT_READINESS.md](docs/CLIENT_READINESS.md)).
