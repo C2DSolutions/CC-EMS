@@ -87,6 +87,25 @@ def _school_from_records(user) -> School | None:
     return None
 
 
+def parent_schools(user) -> list[School]:
+    """Every active school where this parent has a linked child, the first-linked child's school first.
+    A parent with children in two schools switches between them; each request still sees one school only."""
+    from django.apps import apps
+
+    profile = getattr(user, 'parent_profile', None) if user is not None else None
+    if profile is None:
+        return []
+    Student = apps.get_model('education_students', 'Student')
+    from .context import use_tenant
+
+    with use_tenant(None):
+        rows = (Student._base_manager.filter(parents=profile, tenant__isnull=False, tenant__is_active=True)
+                .order_by('created_at', 'id').values_list('tenant_id', flat=True))
+        seen = list(dict.fromkeys(rows))
+        by_id = {s.pk: s for s in School.objects.filter(pk__in=seen)}
+    return [by_id[pk] for pk in seen if pk in by_id]
+
+
 def set_session_tenant(request, school: School) -> None:
     request.session['active_tenant_id'] = str(school.id)
     request.session['active_tenant_code'] = school.tenant_code
@@ -104,7 +123,10 @@ def user_can_access_tenant(user, school: School) -> bool:
 
     with use_tenant(None):
         record_school = _school_from_records(user)
-    return record_school is not None and record_school.pk == school.pk
+    if record_school is not None and record_school.pk == school.pk:
+        return True
+    # A parent may open any school where one of their own children is enrolled.
+    return any(s.pk == school.pk for s in parent_schools(user))
 
 
 def assign_user_to_tenant(user, school: School, role: str = 'staff', *, primary: bool = False):
