@@ -526,7 +526,7 @@ Two items sometimes proposed for this list are **already built**, not planned: d
 
 - [x] Student IDs and employee IDs are login usernames, so they must be unique across all schools. Each school's own three-letter code is now put in front automatically (`GVS-STU0001`, `GVS-EMP-0001`) and each school numbers from 1 on its own, so two schools can both start at 0001. A number that is already used is refused with a clear message instead of being silently changed (`backend/services/core/tenants/identifiers.py`). IDs that already exist are left as they are. User emails are still unique across all schools.
 - [x] A parent with children in two schools has one login and a **School** switcher on the Parent Portal; each school shows only that school's children (`GET /api/v1/tenants/mine/`, the `X-Tenant-ID` header, `tests/test_parent_two_schools.py`). Parent accounts are still matched by phone number when they are created.
-- [ ] Billing and plans for schools are not built yet (the platform page only lists, suspends and re-activates schools).
+- [x] Billing and plans for schools: plans, trials, limits, platform invoices and card payment through Stripe Checkout are built (`services/core/billing/`). Set the platform's Stripe keys to take payments.
 - [x] The 24 one-off generator scripts that used to sit in `backend/` (some reset everyone to shared default passwords) are removed. Demo and sample data now come from `seed_demo` and the sample data pack in `sample-data/`.
 
 ## Next plan and gaps (AI governance)
