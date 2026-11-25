@@ -220,6 +220,10 @@ def ai_settings(request):
                     was = _own_flag(key, ctx)
                     FeatureFlag.objects.update_or_create(name=key, tenant=ctx.tenant, defaults={
                         'is_enabled': bool(on), 'rollout_percentage': 100, 'description': 'Set from AI settings'})
+                    if key == 'ai_face_attendance' and on:
+                        # Families are asked per child before any face is registered.
+                        from services.core.privacy import service as privacy
+                        privacy.face_consent_type(ctx.tenant)
                     audit_chain.append(user=request.user, school=ctx.tenant, action='UPDATE',
                                        resource_type='ai.settings.master' if key == MASTER_FLAG else 'ai.settings.feature',
                                        resource_id=None, new_data={'feature': key, 'was_on': bool(was), 'now_on': bool(on)})

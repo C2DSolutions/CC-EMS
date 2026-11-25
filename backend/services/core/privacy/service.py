@@ -116,15 +116,51 @@ def answers(school, *, students=None, user=None):
     return out
 
 
-def photo_consent(school, student_ids) -> dict:
-    """{student_id: True | False | None (not asked)} for the photos consent."""
-    t = ConsentType.objects.filter(school=school, key='photos_media').first()
+def _latest_answers(school, key, student_ids) -> dict:
+    """{student_id: True | False | None (not asked)} for one per-child consent."""
+    t = ConsentType.objects.filter(school=school, key=key).first()
     if t is None:
         return {sid: None for sid in student_ids}
     latest = {}
     for sid, granted in ConsentRecord.objects.filter(consent_type=t, student_id__in=student_ids).order_by('created_at').values_list('student_id', 'granted'):
         latest[str(sid)] = granted
     return {sid: latest.get(str(sid)) for sid in student_ids}
+
+
+def photo_consent(school, student_ids) -> dict:
+    """{student_id: True | False | None (not asked)} for the photos consent."""
+    return _latest_answers(school, 'photos_media', student_ids)
+
+
+# Face recognition is biometric data. Several US states restrict collecting it from students, so a face is only
+# registered or matched for a child whose parent or guardian has said yes, and a "no" deletes any stored face.
+FACE_CONSENT_KEY = 'face_recognition'
+FACE_CONSENT = ('Face recognition for attendance',
+                'The school may take a photo of my child to create a face template, and use it only to mark attendance. '
+                'The photo is not kept; the template is deleted if I say no or my child leaves.')
+
+
+def face_consent_type(school):
+    """The per-child face-recognition question, created the first time the school turns the feature on."""
+    label, description = FACE_CONSENT
+    t, _ = ConsentType.objects.get_or_create(school=school, key=FACE_CONSENT_KEY,
+                                             defaults={'label': label, 'description': description, 'subject': 'student'})
+    if not t.is_active:
+        t.is_active = True
+        t.save(update_fields=['is_active'])
+    return t
+
+
+def face_consent(school, student_ids) -> dict:
+    """{student_id: True | False | None (not asked)} for face recognition."""
+    return _latest_answers(school, FACE_CONSENT_KEY, student_ids)
+
+
+def forget_face(student) -> int:
+    """Delete a student's stored face template. Returns how many were removed."""
+    Encoding = apps.get_model('education_attendance', 'StudentFaceEncoding')
+    deleted, _ = Encoding.objects.filter(student=student).delete()
+    return deleted
 
 
 # ---- Incidents --------------------------------------------------------------------------------------------------

@@ -5,6 +5,7 @@ import FamilyBillingCard from '@/components/finance/FamilyBillingCard';
 import ReportAbsenceCard from '@/components/attendance/ReportAbsenceCard';
 import GradesPortalCard from '@/components/gradebook/GradesPortalCard';
 import PortalOverview from '@/components/portal/PortalOverview';
+import SchoolSwitcher from '@/components/portal/SchoolSwitcher';
 
 export default function ParentDashboard() {
   return (
@@ -19,8 +20,11 @@ export default function ParentDashboard() {
             <p className="text-xs text-slate-500">Each child's attendance, grades, work, fees, messages and documents in one place.</p>
           </div>
         </div>
-        <div className="self-start sm:self-auto flex items-center gap-1.5 text-xs font-semibold bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full text-emerald-700">
-          <ShieldCheck className="h-3.5 w-3.5" /> Secure parent access
+        <div className="self-start sm:self-auto flex flex-wrap items-center gap-3">
+          <SchoolSwitcher />
+          <div className="flex items-center gap-1.5 text-xs font-semibold bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full text-emerald-700">
+            <ShieldCheck className="h-3.5 w-3.5" /> Secure parent access
+          </div>
         </div>
       </div>
 

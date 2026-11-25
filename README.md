@@ -508,16 +508,16 @@ Two items sometimes proposed for this list are **already built**, not planned: d
 
 - [ ] Run ML training and bulk AI jobs as background jobs, with progress shown in the app.
 - [ ] Retrain the risk models on real school data and track model versions.
-- [ ] Consent and data-deletion handling for face recognition.
+- [x] Consent and data-deletion handling for face recognition: a per-child question is added when a school turns the feature on; a face is registered or matched only after a parent says yes, and a "no" deletes the stored face (`tests/test_face_consent.py`).
 - [ ] Automated AI quality tests: sample questions per role, prompt-injection and role-escalation checks.
 - [ ] An admin dashboard for AI usage, cost per school and feedback.
 - [x] Privacy note for schools, per-school AI opt-out, and a retention rule for saved AI chats (Settings > Security; see [docs/CLIENT_READINESS.md](docs/CLIENT_READINESS.md)).
 
 #### Known issues (not caused by the AI work)
 
-- [ ] `tests/test_finance.py` hangs after `test_retrieve_invoice`.
+- [x] `tests/test_finance.py` no longer hangs: the full backend suite completes in CI.
 - [x] Report cards, transcripts, grades and fee documents (receipts, invoice PDFs, the older result-card and fee-receipt downloads) are checked on the server so a family or student only gets their own, and the school-wide finance PDFs are for finance staff (tests: `test_demo_audit.py`, `test_finance_documents_access.py`). The Analytics page can only list students the login is allowed to see.
-- [ ] `npm run lint` doesn't run: ESLint 9 needs an `eslint.config.js`.
+- [x] `npm run lint` has an ESLint 9 flat config (`frontend/eslint.config.js`). `any` and unused variables are warnings for now.
 - [ ] `frontend/src/i18n/locales.test.ts` fails for most languages: the locale files are out of sync with `en.json`.
 - [x] Timetable and cover rules, teacher-to-subject validation, and one import/export format are done (see the two sections above).
 - [ ] The data pack does not yet cover gradebook scores, library, transport, cafeteria, inventory, behaviour or certificates; use the technical export in Settings > Security > Data for those.
@@ -525,8 +525,8 @@ Two items sometimes proposed for this list are **already built**, not planned: d
 #### Multiple schools: limits to know
 
 - [x] Student IDs and employee IDs are login usernames, so they must be unique across all schools. Each school's own three-letter code is now put in front automatically (`GVS-STU0001`, `GVS-EMP-0001`) and each school numbers from 1 on its own, so two schools can both start at 0001. A number that is already used is refused with a clear message instead of being silently changed (`backend/services/core/tenants/identifiers.py`). IDs that already exist are left as they are. User emails are still unique across all schools.
-- [ ] Parent accounts are matched by phone number (`parent.<phone>@school.edu`). A parent with children in two different schools shares one account; it opens the school of the child linked first, every time, and never shows the two schools together. There is no school switcher yet.
-- [ ] Billing and plans for schools are not built yet (the platform page only lists, suspends and re-activates schools).
+- [x] A parent with children in two schools has one login and a **School** switcher on the Parent Portal; each school shows only that school's children (`GET /api/v1/tenants/mine/`, the `X-Tenant-ID` header, `tests/test_parent_two_schools.py`). Parent accounts are still matched by phone number when they are created.
+- [x] Billing and plans for schools: plans, trials, limits, platform invoices and card payment through Stripe Checkout are built (`services/core/billing/`). Set the platform's Stripe keys to take payments.
 - [x] The 24 one-off generator scripts that used to sit in `backend/` (some reset everyone to shared default passwords) are removed. Demo and sample data now come from `seed_demo` and the sample data pack in `sample-data/`.
 
 ## Next plan and gaps (AI governance)
