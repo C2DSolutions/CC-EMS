@@ -145,7 +145,6 @@ export const useAuthStore = create<AuthState>()(
 
       startSession: ({ access, refresh, user }) => {
         forgetSkip();                                  // a skipped tour is offered again at every new sign-in
-        localStorage.removeItem('active_school_id');   // a new sign-in starts in the account's own school
         localStorage.setItem('access_token', access);
         localStorage.setItem('refresh_token', refresh);
         applyAuthHeader(access);
@@ -165,7 +164,6 @@ export const useAuthStore = create<AuthState>()(
         const refresh = localStorage.getItem('refresh_token') || get().refreshToken;
         localStorage.removeItem('access_token');
         localStorage.removeItem('refresh_token');
-        localStorage.removeItem('active_school_id');
         applyAuthHeader(null);
         // End the session on the server too, so the refresh token can't be reused (tokens are cleared first,
         // so this request carries no stale access token).

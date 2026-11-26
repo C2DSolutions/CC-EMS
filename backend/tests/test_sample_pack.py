@@ -29,10 +29,8 @@ def test_the_committed_files_are_what_the_generator_makes():
     assert set(files) == {k for k, s in KINDS.items() if s.get('export') is not None and (PACK / s['filename']).exists()}
     stale = []
     for kind, rows in files.items():
-        # Compare with line endings normalised: the csv module writes CRLF, and git may store the files with LF.
-        fresh = sample_pack.to_csv(kind, rows).encode('utf-8').replace(b'\r\n', b'\n')
-        committed = (PACK / KINDS[kind]['filename']).read_bytes().replace(b'\r\n', b'\n')
-        if hashlib.sha256(fresh).hexdigest() != hashlib.sha256(committed).hexdigest():
+        fresh = sample_pack.to_csv(kind, rows).encode('utf-8')
+        if hashlib.sha256(fresh).hexdigest() != hashlib.sha256((PACK / KINDS[kind]['filename']).read_bytes()).hexdigest():
             stale.append(KINDS[kind]['filename'])
     assert not stale, f'out of date: {stale}'
 

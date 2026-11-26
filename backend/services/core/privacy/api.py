@@ -164,8 +164,6 @@ def give_consent(request):
             return Response({'error': 'You can only answer for your own children.'}, status=status.HTTP_403_FORBIDDEN)
     r = ConsentRecord.objects.create(school=school, consent_type=t, student=student, subject_user=None if student else request.user,
                                      granted=bool(d.get('granted')), type_version=t.version, given_by=request.user, given_by_name=_name(request.user))
-    if t.key == service.FACE_CONSENT_KEY and student is not None and not r.granted:
-        service.forget_face(student)
     return Response({'current': _record(r)}, status=status.HTTP_201_CREATED)
 
 

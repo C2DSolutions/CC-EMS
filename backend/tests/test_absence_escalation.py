@@ -163,7 +163,7 @@ class TestLadder:
 
 class TestAbsenteeismRate:
     def _insights(self, c, **params):
-        return c.get('/api/v1/auth/insights/attendance/', {'from': '2026-09-01', 'to': '2026-10-02', **params})
+        return c.get('/api/v1/auth/insights/attendance/', {'start': '2026-09-01', 'end': '2026-10-02', **params})
 
     def test_counts_students_missing_a_tenth_or_more_of_their_days(self, school):
         a = school['a']

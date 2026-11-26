@@ -524,17 +524,7 @@ def face_register(request):
             student = Student.objects.get(student_id=student_id)
         except Student.DoesNotExist:
             return Response({'error': 'Student not found.'}, status=status.HTTP_404_NOT_FOUND)
-
-    # A face is biometric data: register one only for a child whose parent or guardian has agreed.
-    from services.core.privacy import service as privacy
-
-    school = getattr(request, 'tenant', None) or getattr(student, 'tenant', None)
-    privacy.face_consent_type(school)
-    if privacy.face_consent(school, [str(student.id)]).get(str(student.id)) is not True:
-        return Response({'error': f'A parent or guardian of {student.full_name} has not agreed to face recognition. '
-                                  'They can answer under Privacy & consent in the app.', 'consent_needed': True},
-                        status=status.HTTP_403_FORBIDDEN)
-
+            
     # Save uploaded file temporarily
     with tempfile.NamedTemporaryFile(delete=False, suffix='.jpg') as temp_img:
         for chunk in image_file.chunks():
@@ -600,12 +590,8 @@ def face_attendance(request):
         # Extract face embedding of the main face in the frame
         frame_embedding = extract_embedding_from_image(temp_path, "classroom_cam")
         
-        # Match only students whose parent or guardian has agreed to face recognition (consent can be withdrawn).
-        from services.core.privacy import service as privacy
-
-        school = getattr(request, 'tenant', None) or getattr(classroom, 'tenant', None)
-        agreed = privacy.face_consent(school, [str(s.id) for s in students])
-        registered_encodings = StudentFaceEncoding.objects.filter(student__in=[s for s in students if agreed.get(str(s.id)) is True])
+        # Match with all enrolled students who have registered face encodings
+        registered_encodings = StudentFaceEncoding.objects.filter(student__in=students)
         
         recognized_students = []
         best_match = None

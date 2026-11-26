@@ -589,15 +589,6 @@ try:
             'task': 'services.education.hr.tasks.refresh_cover',
             'schedule': crontab(hour=6, minute=30),
         },
-        # The hash-chained AI decision trail: checked every night, then its newest hashes are time-stamped outside the database.
-        'audit-chain-verify-daily': {
-            'task': 'services.core.audit.tasks.verify_chain',
-            'schedule': crontab(hour=5, minute=0),
-        },
-        'audit-chain-anchor-daily': {
-            'task': 'services.core.audit.tasks.anchor_chain',
-            'schedule': crontab(hour=5, minute=15),
-        },
     }
 except ImportError:
     CELERY_BEAT_SCHEDULE = {}

@@ -3,9 +3,6 @@ import axios from 'axios';
 import type { AxiosInstance, AxiosResponse } from 'axios';
 import { setupApiErrorInterceptor } from '@/utils/errorHandler';
 
-/** localStorage key for the school a parent with children in several schools has chosen (see SchoolSwitcher). */
-export const ACTIVE_SCHOOL_KEY = 'active_school_id';
-
 // ✅ Base API URL resolution order:
 //   1. VITE_API_URL (authoritative, set in .env / .env.local) — e.g. http://192.168.10.6:8000/api/v1/
 //   2. Fallback: derive from the host the browser is actually on (port 8000),
@@ -67,17 +64,7 @@ api.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
-
-  // A parent with children in two schools picks one (SchoolSwitcher); each request then sees that school only.
-  try {
-    const school = localStorage.getItem(ACTIVE_SCHOOL_KEY);
-    if (school && token && !config.headers['X-Tenant-ID']) {
-      config.headers['X-Tenant-ID'] = school;
-    }
-  } catch {
-    // Storage blocked: fall back to the account's own school.
-  }
-
+  
   if (config.method !== 'get') {
     const csrfToken = getCSRFToken();
     if (csrfToken) {

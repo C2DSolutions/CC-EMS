@@ -40,11 +40,7 @@ def from_minor_units(value: int, currency: str) -> Decimal:
 
 
 def create_checkout_session(config, transaction, *, success_url: str, cancel_url: str, customer_email: str = '') -> str:
-    """Create a Stripe Checkout Session and return the URL to send the payer to.
-
-    No payment_method_types are sent on purpose: Stripe then offers every method the school has switched on in its
-    dashboard, including US bank accounts (ACH Direct Debit). An ACH payment clears days later; the webhook records it
-    on checkout.session.async_payment_succeeded (see gateways.py)."""
+    """Create a Stripe Checkout Session and return the URL to send the payer to."""
     key = secret_key(config)
     if not key:
         raise ValueError('Stripe is not set up for this school yet.')

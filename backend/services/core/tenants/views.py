@@ -5,7 +5,7 @@ from rest_framework.response import Response
 
 from .models import School, TenantMembership
 from .serializers import SchoolSerializer, TenantMembershipSerializer
-from .utils import parent_schools, resolve_tenant_for_user, set_session_tenant, user_can_access_tenant
+from .utils import resolve_tenant_for_user, set_session_tenant, user_can_access_tenant
 
 
 @api_view(['GET'])
@@ -34,16 +34,9 @@ def my_tenants(request):
         TenantMembership.objects.filter(user=request.user, is_active=True)
         .select_related('school')
     )
-    schools = [m.school for m in memberships]
-    # Parents also see each school where one of their children is enrolled, so they can switch between them.
-    for s in parent_schools(request.user):
-        if all(s.pk != x.pk for x in schools):
-            schools.append(s)
-    current = getattr(request, 'tenant', None)
     return Response({
-        'tenants': SchoolSerializer(schools, many=True).data,
+        'tenants': SchoolSerializer([m.school for m in memberships], many=True).data,
         'memberships': TenantMembershipSerializer(memberships, many=True).data,
-        'current': str(current.pk) if current is not None else None,
     })
 
 
