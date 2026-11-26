@@ -7,8 +7,11 @@
 #   Secrets:   NETLIFY_AUTH_TOKEN  (Netlify > User settings > Applications > Personal access tokens)
 #              NETLIFY_SITE_ID     (Netlify > Site configuration > Site details > Site ID)
 #   Variables: VITE_API_URL        e.g. https://cc-ems.onrender.com/api/v1/
+#   Variables: NETLIFY_DEPLOY_FROM_ACTIONS = true   (turns this workflow on)
 # In Netlify, unlink the repository (Site configuration > Build & deploy > Repository > Unlink) so
 # Netlify stops trying its own builds.
+#
+# While the repository is public, Netlify builds it itself from netlify.toml and this workflow stays off.
 name: Deploy frontend to Netlify
 
 on:
@@ -25,6 +28,8 @@ concurrency:
 
 jobs:
   deploy:
+    # Off unless the repository variable NETLIFY_DEPLOY_FROM_ACTIONS is "true" (only needed while the repo is private).
+    if: ${{ vars.NETLIFY_DEPLOY_FROM_ACTIONS == 'true' }}
     runs-on: ubuntu-latest
     defaults:
       run:
