@@ -126,7 +126,7 @@ def test_apply_for_half_day_and_new_us_leave_types(hr):
     assert r.json()['days'] == 0.5 and r.json()['leave_type'] == 'personal'
     # A half day over two dates is refused.
     bad = ann.post(f'{ACAD}/teacher-leaves/', {'teacher': str(hr['ann'].id), 'leave_type': 'jury', 'day_part': 'pm',
-                                                'start_date': str(_next(2)), 'end_date': str(_next(3))}, format='json')
+                                                'start_date': str(_next(2)), 'end_date': str(_next(2) + timedelta(days=1))}, format='json')
     assert bad.status_code == 400 and 'half-day' in str(bad.json()).lower()
     for kind in ('bereavement', 'jury', 'professional', 'unpaid'):
         d = _next(3) + timedelta(days=7 * (1 + ['bereavement', 'jury', 'professional', 'unpaid'].index(kind)))
