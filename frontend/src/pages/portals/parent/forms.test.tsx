@@ -76,4 +76,16 @@ describe('Forms to sign', () => {
     expect(await screen.findByText(/A signed form cannot be changed/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Sign' })).toBeNull();
   });
+
+  it('a survey on protected topics says which topics and lets the family opt out with only their name', async () => {
+    get.mockImplementation((url: string) => Promise.resolve({ data: url.endsWith('/my/') ? [waiting] : { ...detail, ppra_topics: ['Mental or psychological problems of the student or family'] } }));
+    post.mockResolvedValue({ data: { ...waiting, status: 'declined' } });
+    render(<ParentFormsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Read and sign' }));
+    expect(await screen.findByText(/survey about topics protected by law/)).toBeTruthy();
+    expect(screen.getByText(/Mental or psychological problems/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Your full name'), { target: { value: 'Erin Brooks' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Opt my child out' }));        // no tick box needed
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/auth/forms/my/a1/sign/', { signer_name: 'Erin Brooks', agree: false, decision: 'declined', answers: {} }));
+  });
 });

@@ -1,7 +1,7 @@
 from django.urls import path
 
 from . import chosasho_views as cs
-from . import oneroster
+from . import oneroster, oneroster_import
 from . import standards_views as st
 from . import transfer_views as tf
 from . import termreport_views as tr
@@ -15,6 +15,7 @@ urlpatterns = [
     path('retention/', tf.retention_view),
     path('standards/', st.standards),
     path('oneroster/', oneroster.export),
+    path('oneroster/import/', oneroster_import.import_roster),
     path('external-ids/', st.external_ids),
     path('term-layouts/', tr.layouts),
     path('term/roster/', tr.roster),

@@ -39,6 +39,9 @@ class AttendanceRecord(SchoolAliasMixin, SoftDeleteModel):
         ('religious', 'Religious observance'), ('school_activity', 'School activity'),
         ('suspension', 'Suspension (出席停止)'), ('bereavement', 'Bereavement (忌引)'),
         ('transport', 'Transport'), ('unknown', 'No reason given'), ('other', 'Other'),
+        # US state reporting codes: reasons most state attendance systems ask for separately.
+        ('in_school_suspension', 'In-school suspension'), ('court', 'Court or legal appearance'), ('college_visit', 'College visit'),
+        ('field_trip', 'Field trip or school-sponsored trip'), ('military', 'Military family event'), ('homeless_transition', 'Housing transition (McKinney-Vento)'),
     ])
     minutes_late = models.PositiveSmallIntegerField(null=True, blank=True)
     remarks = models.TextField(blank=True)

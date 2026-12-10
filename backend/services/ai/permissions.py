@@ -12,7 +12,15 @@ class _RolePermission(BasePermission):
         user = request.user
         if not (user and user.is_authenticated):
             return False
-        return get_user_role(user) in self.roles
+        if get_user_role(user) not in self.roles:
+            return False
+        # COPPA: a student under 13 may use the AI only once the school has authorised educational collection.
+        from services.core.privacy.us_service import coppa_blocks
+
+        if coppa_blocks(user, getattr(request, 'tenant', None)):
+            self.message = "The school has not yet authorised AI use for students under 13."
+            return False
+        return True
 
 
 class IsAIAdmin(_RolePermission):

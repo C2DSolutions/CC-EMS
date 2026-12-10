@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import api
+from . import api, us_api
 
 urlpatterns = [
     path('legal/school/<str:code>/', api.school_notice, name='privacy-school-notice'),
@@ -26,4 +26,17 @@ urlpatterns = [
     path('platform/subprocessors/', api.platform_subprocessors, name='privacy-platform-subprocessors'),
     path('platform/incidents/', api.platform_incidents, name='privacy-platform-incidents'),
     path('platform/incidents/<uuid:incident_id>/', api.platform_incident, name='privacy-platform-incident'),
+    path('us/public/<str:code>/', us_api.public_notice, name='us-public'),
+    path('us/breach-template/', us_api.breach_template, name='us-breach-template'),
+    path('us/settings/', us_api.school_settings, name='us-settings'),
+    path('us/directory/', us_api.directory, name='us-directory'),
+    path('us/students/', us_api.students, name='us-students'),
+    path('us/disclosures/', us_api.disclosures, name='us-disclosures'),
+    path('us/amendments/', us_api.amendments, name='us-amendments'),
+    path('us/amendments/<uuid:pk>/decide/', us_api.amendment_decide, name='us-amendment-decide'),
+    path('us/coppa/', us_api.coppa_report, name='us-coppa'),
+    path('us/my/', us_api.my, name='us-my'),
+    path('us/my/directory/', us_api.my_directory_choice, name='us-my-directory'),
+    path('us/my/amendments/', us_api.my_amendment, name='us-my-amendment'),
+    path('us/my/record/<uuid:pk>/', us_api.my_record, name='us-my-record'),
 ]

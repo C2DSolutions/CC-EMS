@@ -104,6 +104,12 @@ export interface Immunization {
   notes: string;
 }
 
+export interface ProgramInfo {
+  hispanic_latino: boolean | null; race: string[]; english_learner: boolean; home_language: string; has_iep: boolean; iep_review_date: string | null;
+  has_504: boolean; plan_504_review_date: string | null; lunch_status: '' | 'free' | 'reduced' | 'paid'; homeless: boolean; foster_care: boolean;
+  military_connected: boolean; migrant: boolean; race_choices?: { key: string; label: string }[];
+}
+
 export interface StudentProfile {
   student: any;
   household: Household | null;
@@ -143,6 +149,9 @@ const householdService = {
 
   saveHealth: async (studentId: string, body: Partial<Health>) =>
     (await api.put<Health>(`${base(studentId)}/health/`, body)).data,
+  programInfo: async (studentId: string) => (await api.get<ProgramInfo>(`${base(studentId)}/program-info/`)).data,
+  saveProgramInfo: async (studentId: string, body: Partial<ProgramInfo>) => (await api.put<ProgramInfo>(`${base(studentId)}/program-info/`, body)).data,
+  programReport: async () => (await api.get<{ rows: { group: string; count: number | string }[]; min_group: number; note: string }>('/students/program-report/')).data,
   addImmunization: async (studentId: string, body: Partial<Immunization>) =>
     (await api.post<Immunization>(`${base(studentId)}/immunizations/`, body)).data,
   removeImmunization: async (studentId: string, id: string) => api.delete(`${base(studentId)}/immunizations/${id}/`),

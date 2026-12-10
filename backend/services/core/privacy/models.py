@@ -195,3 +195,6 @@ class DataHandlingEntry(models.Model):
     class Meta:
         unique_together = [('school', 'key')]
         ordering = ['position', 'name']
+
+
+from .us_models import *  # noqa: E402,F401,F403  (US student-privacy records)

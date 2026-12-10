@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { Modal } from '@/components/ui/Modal';
 import DataRegister from './DataRegister';
 import NoticeDelivery from './NoticeDelivery';
+import UsPrivacyPanel from './UsPrivacyPanel';
 import privacy, { ConsentTypeRow, ErasePreview, errorText, LegalDoc, LegalDocsReply, NoticeDraft, PrivacyReq } from '@/services/privacy.service';
 
 const card = 'bg-white rounded-xl border border-slate-200 shadow-sm';
@@ -17,6 +18,7 @@ export default function PrivacyAdminPanel() {
   return (
     <div className="space-y-4">
       <DataRegister />
+      <UsPrivacyPanel />
       <Requests />
       <ConsentSection />
       <Documents />

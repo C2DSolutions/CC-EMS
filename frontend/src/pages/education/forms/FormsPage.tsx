@@ -3,7 +3,7 @@ import { BellRing, Download, FilePlus2, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Modal } from '@/components/ui/Modal';
 import { btn, btnGhost, card, Empty, errorText, Field, fmtDate, fmtDateTime, input, PageHead, Pill, Spinner } from '@/components/common/kit';
-import forms, { FormTemplate, Question, QuestionType, Tracker } from '@/services/forms.service';
+import forms, { FormTemplate, PPRA_TOPICS, Question, QuestionType, Tracker } from '@/services/forms.service';
 
 const STATUS_TONE = { draft: 'slate', published: 'green', archived: 'amber' } as const;
 const TYPE_LABEL: Record<QuestionType, string> = { yes_no: 'Yes / No', text: 'Short answer', choice: 'Choose one' };
@@ -59,6 +59,7 @@ function FormEditor({ initial, onClose, onSaved }: { initial: FormTemplate | nul
   const [due, setDue] = useState(initial?.due_date || '');
   const [audience, setAudience] = useState<'everyone' | 'classes'>(initial?.audience || 'everyone');
   const [classIds, setClassIds] = useState<string[]>(initial?.classes || []);
+  const [topics, setTopics] = useState<string[]>(initial?.ppra_topics || []);
   const [questions, setQuestions] = useState<Question[]>(initial?.questions?.length ? initial.questions : []);
   const [classes, setClasses] = useState<Array<{ id: string; name: string }>>([]);
   const [saving, setSaving] = useState(false);
@@ -68,7 +69,7 @@ function FormEditor({ initial, onClose, onSaved }: { initial: FormTemplate | nul
 
   const save = async () => {
     setSaving(true);
-    const payload = { title, body, due_date: due || null, audience, classes: audience === 'classes' ? classIds : [], questions };
+    const payload = { title, body, due_date: due || null, audience, classes: audience === 'classes' ? classIds : [], questions, ppra_topics: topics };
     try { initial ? await forms.update(initial.id, payload) : await forms.create(payload); toast.success('Saved as a draft.'); onSaved(); }
     catch (e) { toast.error(errorText(e, 'Could not save.')); } finally { setSaving(false); }
   };
@@ -82,6 +83,13 @@ function FormEditor({ initial, onClose, onSaved }: { initial: FormTemplate | nul
           <Field label="Send to"><select aria-label="Audience" className={input} value={audience} onChange={(e) => setAudience(e.target.value as 'everyone' | 'classes')}><option value="everyone">Every family</option><option value="classes">Chosen classes</option></select></Field>
           <Field label="Sign by"><input aria-label="Due date" type="date" className={input} value={due} onChange={(e) => setDue(e.target.value)} /></Field>
         </div>
+        <fieldset className="rounded-lg border border-slate-200 p-3">
+          <legend className="px-1 text-xs font-bold text-slate-600">Survey topics protected by law (PPRA)</legend>
+          <p className="text-xs text-slate-500 mb-1">Tick any topic this form asks students about. Families are told which topics it covers, may opt out with one click, and the form cannot be sent with less than 14 days before the due date.</p>
+          <div className="grid gap-1 md:grid-cols-2">
+            {PPRA_TOPICS.map((t) => <label key={t.key} className="flex items-start gap-1.5 text-sm"><input type="checkbox" className="mt-1" checked={topics.includes(t.key)} onChange={() => setTopics(topics.includes(t.key) ? topics.filter((x) => x !== t.key) : [...topics, t.key])} />{t.label}</label>)}
+          </div>
+        </fieldset>
         {audience === 'classes' && (
           <fieldset><legend className="text-xs font-bold text-slate-600 mb-1">Classes</legend>
             <div className="flex flex-wrap gap-x-4 gap-y-1">

@@ -17,6 +17,7 @@ class FormTemplate(TenantScopedModel):
     # [{"id": "q1", "label": "...", "type": "yes_no" | "text" | "choice", "options": [...], "required": true}]
     questions = models.JSONField(default=list, blank=True)
     audience = models.CharField(max_length=20, choices=AUDIENCES, default='everyone')
+    ppra_topics = models.JSONField(default=list, blank=True, help_text='Protected topics a survey asks students about (PPRA): parents must be told in advance and may opt out')
     classes = models.ManyToManyField('education_academics.SchoolClass', blank=True, related_name='+')
     due_date = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=20, choices=STATUSES, default='draft')
