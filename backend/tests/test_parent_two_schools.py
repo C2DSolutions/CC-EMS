@@ -1,36 +1,44 @@
-"""One parent login with children in two schools: it opens one school, always the same one, and never mixes the two."""
+"""A parent with children in two schools can switch between them, and each school shows only its own children."""
 import pytest
-from rest_framework.test import APIClient
-from rest_framework_simplejwt.tokens import RefreshToken
 
-from services.core.accounts.models import ParentProfile
-from tests.safety_helpers import rows
-from tests.conftest import SchoolFactory, StudentFactory, UserFactory
-
-KW = dict(father_name='', mother_name='', guardian_name='', guardian_phone='')
+from tests.safety_helpers import api, link_parent, make_student, make_user, two_schools
 
 
-def _client(user):
-    c = APIClient()
-    c.credentials(HTTP_AUTHORIZATION=f'Bearer {RefreshToken.for_user(user).access_token}')
-    return c
+@pytest.fixture
+def family(db):
+    a, b = two_schools()
+    parent = make_user(a, 'pat.parent@family.test', 'parent')
+    older = make_student(a, full_name='Olive Older')
+    younger = make_student(b, full_name='Yusuf Younger')
+    link_parent(parent, older)
+    link_parent(parent, younger)
+    stranger = make_student(b, full_name='Sam Stranger')
+    return dict(a=a, b=b, parent=parent, older=older, younger=younger, stranger=stranger)
 
 
-@pytest.mark.django_db
-def test_a_parent_with_children_in_two_schools_sees_one_school_consistently():
-    a, b = SchoolFactory(name='School A'), SchoolFactory(name='School B')
-    first = StudentFactory(tenant=a, full_name='Alice A', **KW)
-    second = StudentFactory(tenant=b, full_name='Bob B', **KW)
-    parent = UserFactory(email='both@family.test')
-    profile = ParentProfile.objects.create(user=parent)
-    profile.linked_students.add(second, first)                                  # linked in the "wrong" order on purpose
-    for _ in range(3):                                                           # same answer every time
-        api = _client(parent)
-        names = {s['full_name'] for s in rows(api.get('/api/v1/auth/students/'))}
-        assert names in ({'Alice A'}, {'Bob B'}), names                          # never both
-    chosen = 'Alice A' if first.created_at <= second.created_at else 'Bob B'
-    other = second if chosen == 'Alice A' else first
-    api = _client(parent)
-    shown = {s['full_name'] for s in rows(api.get('/api/v1/auth/students/'))}
-    assert shown == {chosen}
-    assert api.get(f'/api/v1/auth/gradebook/students/{other.id}/grades/').status_code == 404   # the other school's child stays closed
+def _children(client, school=None):
+    headers = {'HTTP_X_TENANT_ID': str(school.pk)} if school is not None else {}
+    r = client.get('/api/v1/privacy/me/', **headers)
+    assert r.status_code == 200, r.content
+    return {c['name'] for c in r.json()['children']}
+
+
+def test_both_schools_are_offered_with_the_current_one_marked(family):
+    data = api(family['parent']).get('/api/v1/tenants/mine/').json()
+    assert {t['name'] for t in data['tenants']} == {family['a'].name, family['b'].name}
+    assert data['current'] == str(family['a'].pk)
+
+
+def test_each_school_shows_only_its_own_children(family):
+    c = api(family['parent'])
+    assert _children(c) == {'Olive Older'}                        # the first school by default
+    assert _children(c, family['a']) == {'Olive Older'}
+    assert _children(c, family['b']) == {'Yusuf Younger'}         # never Sam, who is not theirs
+
+
+def test_a_school_without_their_child_is_refused(family):
+    from tests.safety_helpers import SchoolFactory
+
+    elsewhere = SchoolFactory(name='Elsewhere Elementary')
+    r = api(family['parent']).get('/api/v1/privacy/me/', HTTP_X_TENANT_ID=str(elsewhere.pk))
+    assert r.status_code == 403

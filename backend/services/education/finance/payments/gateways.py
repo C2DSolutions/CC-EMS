@@ -242,7 +242,7 @@ def handle_stripe_webhook(raw_body: bytes, signature_header: str):
                 amount = min(Decimal(str(amount)), transaction.invoice.balance_due)
                 if amount > 0:
                     Payment.objects.create(invoice=transaction.invoice, amount=amount, payment_method='online',
-                                           transaction_id=transaction.gateway_reference, notes='Card payment (Stripe)')
+                                           transaction_id=transaction.gateway_reference, notes='Bank payment (ACH, Stripe)' if kind == 'checkout.session.async_payment_succeeded' else 'Online payment (Stripe)')
         elif kind in ('checkout.session.expired', 'checkout.session.async_payment_failed'):
             transaction.status = 'failed' if 'failed' in kind else 'cancelled'
             transaction.save(update_fields=['status', 'updated_at'])
