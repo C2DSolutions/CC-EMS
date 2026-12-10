@@ -83,6 +83,8 @@ def test_read_only_after_the_trial_and_renewal(bill):
     assert r.status_code == 402 and 'free trial has ended' in r.json()['detail']
     assert office.get('/api/v1/tenants/locale/').status_code == 200  # viewing still works
     assert office.post('/api/v1/security/me/sign-out-everywhere/').status_code == 200  # personal safety still works
+    # That signed this token out too (unless it was issued in the same second), so sign in again.
+    office = _client(bill['admin'])
     me = office.get(f'{B}/subscription/').json()
     assert me['status'] == 'read_only' and not me['can_write']
     # Choosing a plan is allowed while read-only; paying (renew) opens the school again.

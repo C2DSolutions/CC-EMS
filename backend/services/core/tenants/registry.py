@@ -14,6 +14,7 @@ DIRECT = [
     'education_students.Guardian',
     'education_students.StudentGuardian',
     'education_students.StudentHealth',
+    'education_students.StudentProgramInfo',
     'education_students.Immunization',
     'education_students.Enrollment',
     'education_students.StudentDocument',

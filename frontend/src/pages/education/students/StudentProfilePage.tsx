@@ -20,10 +20,11 @@ import CommunicationHistory from '@/components/students/CommunicationHistory';
 import BehaviourHistory from '@/components/behaviour/BehaviourHistory';
 import IncidentPanel from '@/components/behaviour/IncidentPanel';
 import DocumentsPanel from '@/components/portal/DocumentsPanel';
+import ProgramsPanel from '@/components/students/ProgramsPanel';
 import { useRegion } from '@/utils/region';
 import type { Incident } from '@/services/discipline.service';
 
-type TabId = 'overview' | 'family' | 'health' | 'attendance' | 'billing' | 'grades' | 'behaviour' | 'communication' | 'documents';
+type TabId = 'overview' | 'family' | 'health' | 'attendance' | 'billing' | 'grades' | 'behaviour' | 'communication' | 'documents' | 'programs';
 
 const TABS: Array<{ id: TabId; label: string; icon: typeof User }> = [
   { id: 'overview', label: 'Overview', icon: User },
@@ -35,6 +36,7 @@ const TABS: Array<{ id: TabId; label: string; icon: typeof User }> = [
   { id: 'behaviour', label: 'Behaviour', icon: Star },
   { id: 'communication', label: 'Communication', icon: Mail },
   { id: 'documents', label: 'Documents', icon: FileText },
+  { id: 'programs', label: 'Programs', icon: ShieldAlert },
 ];
 
 const fmtDate = (d?: string | null) => (d ? new Date(d).toLocaleDateString() : '—');
@@ -141,7 +143,7 @@ export default function StudentProfilePage() {
 
         {/* Tabs */}
         <nav className="mt-5 -mb-5 flex gap-1 overflow-x-auto border-t border-slate-100 pt-2" role="tablist">
-          {TABS.map((t) => (
+          {TABS.filter((t) => t.id !== 'programs' || data.can_edit).map((t) => (
             <button
               key={t.id}
               role="tab"
@@ -163,6 +165,7 @@ export default function StudentProfilePage() {
       {tab === 'behaviour' && <BehaviourTab studentId={String(data.student.id)} />}
       {tab === 'communication' && <CommunicationHistory studentId={String(data.student.id)} />}
       {tab === 'documents' && <DocumentsPanel studentId={String(data.student.id)} />}
+      {tab === 'programs' && data.can_edit && <ProgramsPanel studentId={String(data.student.id)} canEdit={data.can_edit} />}
       {tab === 'grades' && (
         <div className="space-y-4">
           <ReportCardView studentId={String(data.student.id)} staff={data.can_edit} />

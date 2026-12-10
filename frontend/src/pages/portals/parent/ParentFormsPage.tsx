@@ -76,6 +76,14 @@ function SignDialog({ id, onClose, onDone }: { id: string; onClose: () => void; 
   return (
     <Modal open onClose={onClose} title={`${form.title}: ${form.student_name}`} size="lg">
       <div className="space-y-4">
+        {!!form.ppra_topics?.length && (
+          <div role="note" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <p className="font-bold">This is a survey about topics protected by law.</p>
+            <p>It asks your child about:</p>
+            <ul className="list-disc pl-5">{form.ppra_topics.map((t) => <li key={t}>{t}</li>)}</ul>
+            <p className="mt-1">Taking part is voluntary. You may look at the questions first, and choosing not to take part will not affect your child in any way.</p>
+          </div>
+        )}
         <p className="text-sm whitespace-pre-wrap rounded-lg bg-slate-50 border border-slate-200 p-3">{form.body}</p>
         {(form.questions || []).map((q) => (
           <Field key={q.id} label={`${q.label}${q.required ? ' *' : ''}`}>
@@ -95,7 +103,7 @@ function SignDialog({ id, onClose, onDone }: { id: string; onClose: () => void; 
             <Field label="Type your full name to sign"><input aria-label="Your full name" className={input} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></Field>
             <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span>I have read this form and agree. I understand that my signature cannot be changed afterwards.</span></label>
             <div className="flex flex-wrap justify-end gap-2">
-              <button className={btnGhost} disabled={saving || !name.trim() || !agree} onClick={() => submit('declined')}>I do not agree</button>
+              <button className={btnGhost} disabled={saving || !name.trim() || (!agree && !form.ppra_topics?.length)} onClick={() => submit('declined')}>{form.ppra_topics?.length ? 'Opt my child out' : 'I do not agree'}</button>
               <button className={btn} disabled={saving || !name.trim() || !agree || missing} onClick={() => submit('signed')}>Sign</button>
             </div>
           </>

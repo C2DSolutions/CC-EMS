@@ -10,8 +10,22 @@ export interface FormTemplate {
   id: string; title: string; body: string; questions: Question[]; audience: 'everyone' | 'classes'; classes: string[];
   due_date: string | null; status: 'draft' | 'published' | 'archived'; version: number; published_at: string | null;
   counts: { total: number; signed: number; declined: number; pending: number };
+  /** Protected topics the form asks about (PPRA). */
+  ppra_topics?: string[];
 }
-export type TemplateInput = Partial<Pick<FormTemplate, 'title' | 'body' | 'questions' | 'audience' | 'classes' | 'due_date'>>;
+
+/** The eight areas the federal PPRA protects: a survey that asks students about any of them needs advance notice and an opt-out. */
+export const PPRA_TOPICS: { key: string; label: string }[] = [
+  { key: 'political', label: 'Political affiliations or beliefs of the student or parents' },
+  { key: 'mental', label: 'Mental or psychological problems of the student or family' },
+  { key: 'sex', label: 'Sex behavior or attitudes' },
+  { key: 'illegal', label: 'Illegal, anti-social, self-incriminating or demeaning behavior' },
+  { key: 'appraisals', label: 'Critical appraisals of close family relationships' },
+  { key: 'privileged', label: 'Legally recognised privileged relationships (lawyers, doctors, clergy)' },
+  { key: 'religion', label: 'Religious practices, affiliations or beliefs' },
+  { key: 'income', label: 'Income (other than to decide eligibility for a program)' },
+];
+export type TemplateInput = Partial<Pick<FormTemplate, 'title' | 'body' | 'questions' | 'audience' | 'classes' | 'due_date' | 'ppra_topics'>>;
 
 export interface TrackerRow {
   id: string; student: string; student_name: string; class_name: string; status: 'pending' | 'signed' | 'declined';
@@ -20,6 +34,8 @@ export interface TrackerRow {
 export interface Tracker { template: string; due_date: string | null; counts: FormTemplate['counts']; rows: TrackerRow[] }
 
 export interface MyForm {
+  /** Protected survey topics (PPRA) the family is being asked about, as readable text. */
+  ppra_topics?: string[];
   id: string; template: string; title: string; student: string; student_name: string; class_name: string;
   status: 'pending' | 'signed' | 'declined'; due_date: string | null; signed_at: string | null; signer_name: string;
   body?: string; questions?: Question[]; answers?: Record<string, string | boolean>;

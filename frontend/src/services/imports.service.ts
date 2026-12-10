@@ -67,7 +67,17 @@ async function settle(data: PackResult | { job: ImportJob }, onProgress?: Progre
   }
 }
 
+export interface RosterImportReport {
+  committed: boolean; counts: { classes: number; teachers: number; students: number }; warnings: string[]; not_read: string[];
+  skipped: Record<string, number>; results?: Record<string, { added: number; skipped: number; failed: number; problems: unknown[] }>;
+}
+
 const importsService = {
+  /** A OneRoster zip (classes.csv, users.csv, enrollments.csv): a preview, or the import when ``commit`` is true. */
+  rosterImport: (file: File, commit: boolean) => {
+    const f = new FormData(); f.append('file', file); if (commit) f.append('commit', '1');
+    return api.post('/auth/records/oneroster/import/', f, multipart).then((r) => r.data as RosterImportReport);
+  },
   kinds: () => api.get('/auth/imports/').then((r) => r.data as { kinds: ImportKind[]; max_rows: number }),
   template: (kind: string) => save(`/auth/imports/${kind}/template/`, `import-${kind}.csv`),
   exportKind: (kind: string, file: string) => save(`/auth/imports/${kind}/export/`, file),

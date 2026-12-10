@@ -272,6 +272,36 @@ class StudentHealth(TenantScopedModel):
     updated_at = models.DateTimeField(auto_now=True)
 
 
+RACE_CHOICES = [
+    ('american_indian', 'American Indian or Alaska Native'), ('asian', 'Asian'), ('black', 'Black or African American'),
+    ('pacific_islander', 'Native Hawaiian or Other Pacific Islander'), ('white', 'White'), ('mena', 'Middle Eastern or North African'),
+]
+
+
+class StudentProgramInfo(TenantScopedModel):
+    """Federal and state reporting data about a student (race and ethnicity, English learner, IEP, 504, lunch, McKinney-Vento, foster, military).
+
+    Sensitive: administrators (and the counsellor, read only) see it, never teachers or families' portals, and every read and write is audited.
+    A family may decline to give race and ethnicity; blank means not reported."""
+    LUNCH = [('', 'Not recorded'), ('free', 'Free'), ('reduced', 'Reduced price'), ('paid', 'Paid')]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    student = models.OneToOneField(Student, on_delete=models.CASCADE, related_name='program_info')
+    hispanic_latino = models.BooleanField(null=True, blank=True, help_text='Ethnicity (asked first, separately from race); blank = not reported')
+    race = models.JSONField(default=list, blank=True, help_text='Zero or more of the race categories; blank = not reported')
+    english_learner = models.BooleanField(default=False)
+    home_language = models.CharField(max_length=60, blank=True, default='')
+    has_iep = models.BooleanField(default=False, help_text='Individualized Education Program (IDEA)')
+    iep_review_date = models.DateField(null=True, blank=True)
+    has_504 = models.BooleanField(default=False, help_text='Section 504 plan')
+    plan_504_review_date = models.DateField(null=True, blank=True)
+    lunch_status = models.CharField(max_length=8, choices=LUNCH, blank=True, default='')
+    homeless = models.BooleanField(default=False, help_text='McKinney-Vento homeless')
+    foster_care = models.BooleanField(default=False)
+    military_connected = models.BooleanField(default=False)
+    migrant = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
 class Immunization(TenantScopedModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='immunizations')

@@ -208,6 +208,12 @@ def ai_settings(request):
             return Response({'error': f'Unknown feature: {unknown[0]}'}, status=status.HTTP_400_BAD_REQUEST)
         if ctx.tenant is None:
             return Response({'error': 'No school selected.'}, status=status.HTTP_400_BAD_REQUEST)
+        if (wanted or {}).get('ai_face_attendance'):
+            from services.core.privacy.us_service import face_blocked
+
+            banned = face_blocked(ctx.tenant)
+            if banned:
+                return Response({'error': banned}, status=status.HTTP_400_BAD_REQUEST)
         changes = dict(wanted or {})
         if master is not None:
             changes[MASTER_FLAG] = bool(master)

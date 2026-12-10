@@ -113,11 +113,17 @@ def build(school, contacts: bool = False) -> tuple[dict[str, list[list]], dict]:
     teacher_ids = {t.id for t in teachers}
 
     students = list(Student.objects.filter(is_active=True))
+    from services.core.privacy.us_service import opted_out_ids
+
+    out_ids = opted_out_ids(school) if contacts else set()   # a family that opted out of the directory keeps its contact details out
+    skipped['contacts_withheld_opt_out'] = 0
     for st in students:
         given, family = split_name(st.full_name, family_first)
+        if st.pk in out_ids:
+            skipped['contacts_withheld_opt_out'] += 1
         grade = grade_code(next((c.grade_level for c in classes if c.id == st.current_class_id), None))
         rows['users'].append([str(st.id), 'active', now, 'true', sid, 'student', st.student_id, '', given, family, '', st.student_id,
-                              st.email if contacts else '', '', st.phone if contacts else '', '', grade, ''])
+                              st.email if contacts and st.pk not in out_ids else '', '', st.phone if contacts and st.pk not in out_ids else '', '', grade, ''])
         info = by_class.get(st.current_class_id)
         if info is None:
             skipped['students_without_class'] += 1
@@ -169,6 +175,13 @@ def export(request):
     rows, report = build(school, contacts)
     if request.GET.get('preview') == '1':
         return Response(report)
+    if contacts:
+        from services.core.privacy import us_service
+
+        out_ids = us_service.opted_out_ids(school)
+        us_service.log_bulk_disclosure(school, [s for s in Student.objects.filter(is_active=True) if s.pk not in out_ids], recipient='OneRoster roster export',
+                                       basis='contractor', records='Name, class, email and phone', by=request.user, automatic=True,
+                                       explanation='Roster file with contact details downloaded for a learning portal or other system.')
     resp = HttpResponse(to_zip(rows, school), content_type='application/zip')
     resp['Content-Disposition'] = 'attachment; filename="oneroster.zip"'
     audit_write(request, 'EXPORT', 'education/records/oneroster', None, {'files': report['files'], 'contacts_included': contacts})

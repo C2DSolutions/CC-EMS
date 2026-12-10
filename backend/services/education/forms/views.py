@@ -72,6 +72,9 @@ def clean_questions(questions):
     return out
 
 
+PPRA_NOTICE_DAYS = 14
+
+
 class FormTemplateSerializer(serializers.ModelSerializer):
     counts = serializers.SerializerMethodField()
 
@@ -86,6 +89,14 @@ class FormTemplateSerializer(serializers.ModelSerializer):
 
     def validate_questions(self, value):
         return clean_questions(value)
+
+    def validate_ppra_topics(self, value):
+        from services.core.privacy.us_service import PPRA_TOPICS
+
+        valid = {k for k, _ in PPRA_TOPICS}
+        if not isinstance(value, list) or any(v not in valid for v in value):
+            raise serializers.ValidationError('Choose from the listed protected topics.')
+        return list(dict.fromkeys(value))
 
     def validate(self, attrs):
         audience = attrs.get('audience', getattr(self.instance, 'audience', 'everyone'))
@@ -159,6 +170,12 @@ class FormTemplateViewSet(viewsets.ModelViewSet):
             return Response({'error': 'Write the text families will agree to first.'}, status=status.HTTP_400_BAD_REQUEST)
         if template.audience == 'classes' and not template.classes.exists():
             return Response({'error': 'Choose which classes it goes to.'}, status=status.HTTP_400_BAD_REQUEST)
+        if template.ppra_topics:
+            # PPRA: parents must be told before a survey on protected topics and have time to opt their child out.
+            days = (template.due_date - timezone.localdate()).days if template.due_date else None
+            if days is None or days < PPRA_NOTICE_DAYS:
+                return Response({'error': f'This form asks about protected topics. Set a due date at least {PPRA_NOTICE_DAYS} days away so families have time to review it and opt out.'},
+                                status=status.HTTP_400_BAD_REQUEST)
         students = list(self._audience_students(template))
         if not students:
             return Response({'error': 'No active students match this audience.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -254,6 +271,10 @@ class MyFormsViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         a = self.get_object()
         data = FormAssignmentSerializer(a).data
         data['body'], data['questions'] = a.template.body, a.template.questions
+        from services.core.privacy.us_service import PPRA_TOPICS
+
+        labels = dict(PPRA_TOPICS)
+        data['ppra_topics'] = [labels[k] for k in (a.template.ppra_topics or []) if k in labels]
         if hasattr(a, 'response'):
             data['answers'] = a.response.answers
         return Response(data)
@@ -274,7 +295,7 @@ class MyFormsViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         name = str(request.data.get('signer_name') or '').strip()
         if not name:
             return Response({'signer_name': 'Type your full name to sign.'}, status=status.HTTP_400_BAD_REQUEST)
-        if request.data.get('agree') is not True:
+        if request.data.get('agree') is not True and not (decision == 'declined' and template.ppra_topics):   # opting out of a PPRA survey is one click
             return Response({'agree': 'Tick the box to confirm you agree.'}, status=status.HTTP_400_BAD_REQUEST)
 
         answers = request.data.get('answers') or {}

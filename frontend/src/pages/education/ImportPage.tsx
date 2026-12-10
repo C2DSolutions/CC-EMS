@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Copy, Download, FileArchive, FileSpreadsheet, History, Loader2, RefreshCw, Upload, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import OneRosterImport from '@/components/imports/OneRosterImport';
 import imports, { errorText, ImportHistoryRow, ImportJob, ImportKind, Mode, PackKindResult, PackResult, RowState } from '@/services/imports.service';
 
 const card = 'bg-white rounded-xl border border-slate-200 shadow-sm';
@@ -45,6 +46,7 @@ export default function ImportPage() {
         ))}
       </div>
       {tab === 'load' && <LoadTab kinds={kinds} onLoaded={() => { loadKinds(); loadHistory(); }} />}
+      {tab === 'load' && <OneRosterImport onLoaded={() => { loadKinds(); loadHistory(); }} />}
       {tab === 'download' && <DownloadTab kinds={kinds} />}
       {tab === 'history' && <HistoryTab rows={history} />}
     </div>

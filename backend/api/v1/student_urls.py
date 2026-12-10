@@ -1,6 +1,6 @@
 from django.urls import path
 from api.v1 import views
-from services.education.students import households as hh
+from services.education.students import households as hh, program_api
 
 urlpatterns = [
     # Households, guardians and health (before the '<str:id>/' catch-all).
@@ -8,6 +8,8 @@ urlpatterns = [
     path('households/<uuid:pk>/', hh.HouseholdDetailView.as_view(), name='household-detail'),
     path('guardians/', hh.GuardianListCreateView.as_view(), name='guardian-list'),
     path('guardians/<uuid:pk>/', hh.GuardianDetailView.as_view(), name='guardian-detail'),
+    path('program-report/', program_api.program_report, name='student-program-report'),
+    path('<str:id>/program-info/', program_api.student_program_info, name='student-program-info'),
     path('<str:id>/profile/', hh.student_profile, name='student-profile'),
     path('<str:id>/guardians/', hh.student_guardians, name='student-guardians'),
     path('<str:id>/guardians/<uuid:link_id>/', hh.student_guardian_detail, name='student-guardian-detail'),

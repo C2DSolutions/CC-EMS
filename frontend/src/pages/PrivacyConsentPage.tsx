@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, FileText, Loader2, Send, ShieldCheck, X } from 'lucide-react';
 import { toast } from 'sonner';
+import UsFamilyRights from '@/components/privacy/UsFamilyRights';
 import privacy, { ConsentItem, errorText, PrivacyReq } from '@/services/privacy.service';
 
 const card = 'bg-white rounded-xl border border-slate-200 shadow-sm';
@@ -75,6 +76,8 @@ export default function PrivacyConsentPage() {
           <ul className="divide-y divide-slate-100">{data.mine.map((item) => <Consent key={item.type_id} item={item} busy={!!busy} onAnswer={(g) => answer(item, g)} />)}</ul>
         </section>
       )}
+
+      <UsFamilyRights />
 
       <section className={`${card} p-5 space-y-3`} aria-labelledby="request-title">
         <h2 id="request-title" className="flex items-center gap-2 font-bold text-slate-800"><FileText size={16} /> Ask the school about your data</h2>
