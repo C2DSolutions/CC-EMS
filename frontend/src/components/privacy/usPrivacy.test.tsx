@@ -8,7 +8,7 @@ vi.mock('@/services/privacy.service', () => ({
   default: {
     usSettings: vi.fn(), saveUsSettings: vi.fn(), usStudents: vi.fn(), saveUsStudent: vi.fn(), usDirectoryCsv: vi.fn(), usDisclosures: vi.fn(), addUsDisclosure: vi.fn(),
     usAmendments: vi.fn(), decideAmendment: vi.fn(), usCoppa: vi.fn(), usMine: vi.fn(), usDirectoryChoice: vi.fn(), usAskAmendment: vi.fn(),
-    usAmendmentFollowUp: vi.fn(), usRecord: vi.fn(), usBreachTemplate: vi.fn(),
+    usAmendmentFollowUp: vi.fn(), scheduleHearing: vi.fn(), usRecord: vi.fn(), usBreachTemplate: vi.fn(),
   },
 }));
 
@@ -151,5 +151,42 @@ describe('Accessibility (WCAG 2.1 AA checks with axe)', () => {
     const { container } = render(<UsFamilyRights />);
     await screen.findByText('Ask for a hearing');
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('Second tranche: hearing and annual notice', () => {
+  it('office sets a hearing date and officer', async () => {
+    adminMocks();
+    p.usAmendments.mockResolvedValue({ requests: [amendment({ status: 'hearing', status_label: 'Hearing asked' })], open: 1, overdue: 0 });
+    p.scheduleHearing.mockResolvedValue({});
+    render(<UsPrivacyPanel />);
+    fireEvent.change(await screen.findByLabelText('Hearing date for Amy Pupil'), { target: { value: '2027-01-10T10:00' } });
+    fireEvent.change(screen.getByLabelText('Hearing officer for Amy Pupil'), { target: { value: 'Dr Lee' } });
+    fireEvent.click(screen.getByText('Set hearing'));
+    await waitFor(() => expect(p.scheduleHearing).toHaveBeenCalledWith('a1', new Date('2027-01-10T10:00').toISOString(), 'Dr Lee'));
+  });
+
+  it('will not set a hearing without an officer', async () => {
+    adminMocks();
+    p.usAmendments.mockResolvedValue({ requests: [amendment({ status: 'hearing' })], open: 1, overdue: 0 });
+    render(<UsPrivacyPanel />);
+    fireEvent.click(await screen.findByText('Set hearing'));
+    expect(p.scheduleHearing).not.toHaveBeenCalled();
+  });
+
+  it('sends the annual notice to families', async () => {
+    adminMocks();
+    p.usSettings.mockResolvedValue(settings({ directory_enabled: true, directory_fields: ['name'] }));
+    p.saveUsSettings.mockResolvedValue(settings({ directory_enabled: true, directory_fields: ['name'], notice_sent_to: 12 }));
+    render(<UsPrivacyPanel />);
+    fireEvent.click(await screen.findByText('Send the annual notice to families'));
+    await waitFor(() => expect(p.saveUsSettings).toHaveBeenCalledWith({ annual_notice_send: true }));
+    expect(await screen.findByText(/Sent to 12 parent account/)).toBeTruthy();
+  });
+
+  it('family sees the hearing date and officer', async () => {
+    p.usMine.mockResolvedValue(mine([child({ amendments: [amendment({ status: 'hearing', status_label: 'Hearing', hearing_at: '2027-01-10T10:00:00Z', hearing_officer: 'Dr Lee' })] })]));
+    render(<UsFamilyRights />);
+    expect(await screen.findByText(/with Dr Lee/)).toBeTruthy();
   });
 });

@@ -38,17 +38,23 @@ households and guardians, Google sign-in, **Microsoft Entra sign-in per school**
 
 Item 17 (in-app account deletion request) already exists: Privacy & consent > Ask the school about your data > Erase.
 
+### Also built (second pass)
+
+- Families are notified when an amendment is decided or a hearing is set; the office can send the annual FERPA notice to all parent accounts.
+- Under-13 students cannot sign in until the school authorises COPPA use.
+- Program data (race, 504, IDEA, EL) is in the data pack.
+- State attendance code mapping and a state CSV report (Attendance > Absence Reports).
+
 ## Still missing
 
 **Code that could be built next**
 
 - Directory opt-out is honoured by the directory download and by roster exports with contacts. Other places that list students (message recipients, printed lists, yearbook-style exports) do not check it yet.
-- Automatic disclosure entries exist only for the OneRoster export. Record transfers and the data pack export do not write one.
-- Families are not emailed when an amendment is decided, and the annual FERPA notice is a date the office records, not a message the system sends.
-- A hearing is a flag; there is no scheduling or written-decision step.
-- No age check at sign-up for under-13 accounts; the COPPA gate covers the AI assistant only.
-- Program data (item 9) is not in the data pack import or export, and no AI feature is checked against it (it is not read by any).
-- State-specific attendance code mapping; class rank; an official signed transcript PDF.
+- Record transfers now write a disclosure entry; the data pack export does not.
+- Hearings are scheduled (date and officer, family notified); there is no written-decision step after the hearing beyond the decision note.
+- The under-13 sign-in gate covers student logins; other sign-up routes are not checked.
+- No AI feature reads program data (it is in the data pack import).
+- State attendance codes are entered by the school (none are built in); class rank; an official signed transcript PDF.
 - OneRoster: no sync, no parents, no results or demographics files, no 1.2 export.
 - Clever and ClassLink sign-in and rostering (the vendors must approve the integration); Google Workspace domain restriction; LTI 1.3; Ed-Fi.
 - Accessibility: about 2,700 lint warnings remain in older pages; colour contrast is not checked by the tests (jsdom cannot); help videos have no captions.

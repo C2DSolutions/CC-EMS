@@ -133,7 +133,7 @@ jobs:
       - name: Type check
         run: npx tsc --noEmit -p .
       - name: Accessibility lint (WCAG 2.1 AA rules, errors on the audited screens)
-        run: npx eslint src/components/privacy/UsPrivacyPanel.tsx src/components/privacy/UsFamilyRights.tsx src/pages/StudentDataPage.tsx src/components/students/ProgramsPanel.tsx
+        run: npx eslint src/components/privacy/UsPrivacyPanel.tsx src/components/privacy/UsFamilyRights.tsx src/pages/StudentDataPage.tsx src/components/students/ProgramsPanel.tsx src/components/attendance/StateCodes.tsx
       - name: Tests
         run: npx vitest run
       - name: Build

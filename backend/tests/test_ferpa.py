@@ -246,3 +246,64 @@ def test_the_breach_notice_template_names_the_school_and_the_state_rule(pv):
     assert 'Hillside School' in d['template'] and 'privacy@hillside.test' in d['template']
     assert [r['state'] for r in d['rules']] == ['IL'] and 'lawyer' in d['note']
     assert pv['parent'].get(f'{U}/breach-template/').status_code == 403
+
+
+# ---- Hearing, notices, annual notice, under-13 sign-ins ---------------------------------------------------------------
+
+def _notices(user):
+    from services.core.user_notifications.models import Notification
+
+    return list(Notification.objects.filter(recipient=user).values_list('title', 'message'))
+
+
+def _parent_user(pv):
+    from services.core.accounts.models import User
+
+    return User.objects.get(email='mum@family.test')
+
+
+@pytest.mark.django_db
+def test_the_family_is_told_when_a_request_is_decided(pv):
+    a = AmendmentRequest.objects.create(school=pv['s'], student=pv['amy'], requester=_parent_user(pv), record_description='Note', requested_change='Fix it')
+    pv['office'].post(f'{U}/amendments/{a.pk}/decide/', {'decision': 'denied', 'note': 'It matches the report.'}, format='json')
+    titles = _notices(_parent_user(pv))
+    assert any("Amy Pupil's record" in t and 'ask for a hearing' in m and 'matches the report' in m for t, m in titles)
+
+
+@pytest.mark.django_db
+def test_a_hearing_needs_a_family_request_a_future_date_and_an_official_and_tells_the_family(pv):
+    a = AmendmentRequest.objects.create(school=pv['s'], student=pv['amy'], requester=_parent_user(pv), record_description='Note', requested_change='Fix it',
+                                        status='denied')
+    url = f'{U}/amendments/{a.pk}/hearing/'
+    when = (timezone.now() + timedelta(days=10)).replace(microsecond=0).isoformat()
+    assert pv['office'].post(url, {'when': when, 'officer': 'Dr Hale'}, format='json').status_code == 400      # no hearing was asked for
+    AmendmentRequest.objects.filter(pk=a.pk).update(status='hearing')
+    assert pv['office'].post(url, {'when': when, 'officer': ''}, format='json').status_code == 400
+    past = (timezone.now() - timedelta(days=1)).replace(microsecond=0).isoformat()
+    assert pv['office'].post(url, {'when': past, 'officer': 'Dr Hale'}, format='json').status_code == 400
+    assert pv['parent'].post(url, {'when': when, 'officer': 'Dr Hale'}, format='json').status_code == 403
+    r = pv['office'].post(url, {'when': when, 'officer': 'Dr Hale'}, format='json')
+    assert r.status_code == 200 and r.json()['request']['hearing_officer'] == 'Dr Hale'
+    assert any('Hearing about Amy Pupil' in t and 'Dr Hale' in m for t, m in _notices(_parent_user(pv)))
+    mine = pv['parent'].get(f'{U}/my/').json()['children'][0]['amendments'][0]
+    assert mine['hearing_officer'] == 'Dr Hale' and mine['hearing_at']
+
+
+@pytest.mark.django_db
+def test_the_annual_notice_reaches_every_family_and_is_dated(pv):
+    r = pv['office'].post(f'{U}/settings/', {'annual_notice_send': True}, format='json').json()
+    assert r['notice_sent_to'] == 1 and r['annual_notice_at']
+    assert any('Annual notice' in t for t, _ in _notices(_parent_user(pv)))
+    assert pv['parent'].post(f'{U}/settings/', {'annual_notice_send': True}, format='json').status_code == 403
+
+
+@pytest.mark.django_db
+def test_a_login_for_an_under_13_student_waits_for_the_schools_authorisation(pv):
+    _born(pv['amy'], 9)
+    url = f'/api/v1/auth/credentials/student/{pv["amy"].pk}/reset/?who=student'
+    r = pv['office'].post(url)
+    assert r.status_code == 403 and 'COPPA' in r.json()['error']
+    pv['office'].post(f'{U}/settings/', {'coppa_authorised': True, 'coppa_contact': 'privacy@hillside.test'}, format='json')
+    assert pv['office'].post(url).status_code != 403          # allowed once authorised (404 is fine: no account exists yet)
+    _born(pv['ben'], 14)
+    assert pv['office'].post(f'/api/v1/auth/credentials/student/{pv["ben"].pk}/reset/?who=student').status_code != 403

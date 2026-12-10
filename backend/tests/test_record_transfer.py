@@ -59,6 +59,9 @@ class TestSending:
         assert r.status_code == 201, r.content
         t = r.json()
         assert t['kind_label'] == '転学 (写し)' and t['to_school'] == 'みどり市立 北中学校' and len(t['snapshot']['years']) == 3
+        from services.core.privacy.models import DisclosureRecord
+        d = DisclosureRecord.objects.get(school=world['a'], automatic=True)           # FERPA 99.32: the transfer is in the disclosure log
+        assert d.basis == 'transfer' and d.recipient == 'みどり市立 北中学校'
         got = a.get(f'{BASE}/{rec}/').json()
         assert got['transfer_out_date'] == '2026-12-20' and '転学先: みどり市立 北中学校' in got['transfer_out_note']
         assert got['retention']['counted_from'] == '2027-04-01' and got['retention']['guidance_until'] == '2032-04-01'

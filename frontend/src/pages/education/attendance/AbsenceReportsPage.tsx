@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { Bell, Check, Loader2, X } from 'lucide-react';
 import attendanceRegister, { type AbsenceReport, type AttendanceSettings } from '@/services/attendanceRegister.service';
 import EscalationLadder from '@/components/attendance/EscalationLadder';
+import StateCodes from '@/components/attendance/StateCodes';
 
 const card = 'bg-white rounded-xl border border-slate-200 shadow-sm';
 const fmt = (d: string) => new Date(d).toLocaleDateString();
@@ -105,6 +106,7 @@ export default function AbsenceReportsPage() {
           <p className="text-xs text-slate-500">Alerts go to guardians marked "Receives school messages" and to linked parent accounts. Each alert is sent once.</p>
         </section>
       )}
+      <StateCodes />
     </div>
   );
 }

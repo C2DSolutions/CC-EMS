@@ -38,7 +38,7 @@ export interface NoticeDeliveryData { document: { title: string; version: number
 
 // ---- US student privacy (FERPA, COPPA) ----
 export interface UsSettings {
-  directory_enabled: boolean; directory_fields: string[]; fields: { key: string; label: string }[]; annual_notice_at: string | null;
+  directory_enabled: boolean; directory_fields: string[]; fields: { key: string; label: string }[]; annual_notice_at: string | null; notice_sent_to?: number;
   coppa_authorised: boolean; coppa_authorised_at: string | null; coppa_contact: string; commitments: string[]; opted_out: number;
   ppra_topics: { key: string; label: string }[];
   school_code: string; us_state: string; states: string[]; face_banned: boolean; face_needs_written_consent: boolean;
@@ -46,7 +46,7 @@ export interface UsSettings {
 export interface UsStudentRow { id: string; student_id: string; name: string; age: number | null; directory_opt_out: boolean; parent_keeps_rights: boolean; rights_holder: 'parent' | 'student' }
 export interface UsAmendment {
   id: string; student: string; student_id: string; student_pk: string; record: string; requested_change: string; status: string; status_label: string;
-  due_date: string; overdue: boolean; decision_note: string; family_statement: string; requester: string; created_at: string; decided_at: string | null;
+  due_date: string; overdue: boolean; hearing_at?: string | null; hearing_officer?: string; decision_note: string; family_statement: string; requester: string; created_at: string; decided_at: string | null;
 }
 export interface UsDisclosure { id: string; student: string; student_id: string; recipient: string; basis: string; basis_label: string; records: string; explanation: string; when: string; by: string; automatic: boolean }
 export interface UsChild {
@@ -131,6 +131,7 @@ const privacyService = {
   usDisclosures: () => api.get('/privacy/us/disclosures/').then((r) => r.data as { disclosures: UsDisclosure[]; bases: { key: string; label: string }[] }),
   addUsDisclosure: (body: Record<string, unknown>) => api.post('/privacy/us/disclosures/', body).then((r) => r.data),
   usAmendments: () => api.get('/privacy/us/amendments/').then((r) => r.data as { requests: UsAmendment[]; open: number; overdue: number }),
+  scheduleHearing: (id: string, when: string, officer: string) => api.post(`/privacy/us/amendments/${id}/hearing/`, { when, officer }).then((r) => r.data),
   decideAmendment: (id: string, decision: string, note: string) => api.post(`/privacy/us/amendments/${id}/decide/`, { decision, note }).then((r) => r.data.request as UsAmendment),
   usCoppa: () => api.get('/privacy/us/coppa/').then((r) => r.data as UsCoppa),
   usMine: () => api.get('/privacy/us/my/').then((r) => r.data as UsMine),

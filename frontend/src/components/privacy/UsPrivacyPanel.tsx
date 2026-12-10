@@ -62,8 +62,9 @@ function Directory() {
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button className={btn} onClick={() => privacy.usDirectoryCsv()}><Download size={13} /> Download directory (without opt-outs)</button>
+            <button className={btn} onClick={() => save({ annual_notice_send: true }, 'Notice sent.')}>Send the annual notice to families</button>
             <button className={btn} onClick={() => save({ annual_notice_sent: true }, 'Recorded.')}>Mark annual notice as sent</button>
-            <span className="text-xs text-slate-500">{cfg.annual_notice_at ? `Annual notice last sent ${day(cfg.annual_notice_at)}.` : 'The annual notice has not been recorded yet.'} {cfg.opted_out} family opt-out(s).</span>
+            <span className="text-xs text-slate-500">{cfg.annual_notice_at ? `Annual notice last sent ${day(cfg.annual_notice_at)}.` : 'The annual notice has not been recorded yet.'} {cfg.opted_out} family opt-out(s).{cfg.notice_sent_to ? ` Sent to ${cfg.notice_sent_to} parent account(s).` : ''}</span>
           </div>
         </fieldset>
       )}
@@ -99,11 +100,18 @@ function Directory() {
 function Amendments() {
   const [list, setList] = useState<{ requests: UsAmendment[]; open: number; overdue: number } | null>(null);
   const [note, setNote] = useState<Record<string, string>>({});
+  const [hear, setHear] = useState<Record<string, { when: string; officer: string }>>({});
   const load = () => privacy.usAmendments().then(setList).catch(() => setList(null));
   useEffect(() => { load(); }, []);
   if (!list) return null;
   const decide = async (id: string, decision: string) => {
     try { await privacy.decideAmendment(id, decision, note[id] || ''); toast.success('Recorded.'); setNote({ ...note, [id]: '' }); load(); }
+    catch (e) { toast.error(errorText(e, 'Could not save.')); }
+  };
+  const schedule = async (id: string) => {
+    const h = hear[id];
+    if (!h?.when || !h.officer.trim()) { toast.error('Choose a date and name the hearing officer.'); return; }
+    try { await privacy.scheduleHearing(id, new Date(h.when).toISOString(), h.officer.trim()); toast.success('Hearing set. The family has been told.'); load(); }
     catch (e) { toast.error(errorText(e, 'Could not save.')); }
   };
   return (
@@ -123,6 +131,14 @@ function Amendments() {
               {a.decision_note && <p className="mt-1 rounded-lg bg-slate-50 p-2 text-slate-700">Decision: {a.decision_note}</p>}
               {a.family_statement && <p className="mt-1 rounded-lg bg-amber-50 p-2 text-slate-700">Family statement (keep with the record): {a.family_statement}</p>}
               {a.status === 'hearing' && <p className="mt-1 text-xs font-semibold text-amber-800">The family has asked for a hearing. Arrange one with an official who has no direct interest in the outcome.</p>}
+              {a.status === 'hearing' && a.hearing_at && <p className="mt-1 text-xs text-slate-700">Hearing set for {new Date(a.hearing_at).toLocaleString()} with {a.hearing_officer}.</p>}
+              {a.status === 'hearing' && (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <input type="datetime-local" className={input} aria-label={`Hearing date for ${a.student}`} value={hear[a.id]?.when || ''} onChange={(e) => setHear({ ...hear, [a.id]: { officer: '', ...hear[a.id], when: e.target.value } })} />
+                  <input className={`${input} max-w-xs`} aria-label={`Hearing officer for ${a.student}`} placeholder="Hearing officer" value={hear[a.id]?.officer || ''} onChange={(e) => setHear({ ...hear, [a.id]: { when: '', ...hear[a.id], officer: e.target.value } })} />
+                  <button className={btn} onClick={() => schedule(a.id)}>{a.hearing_at ? 'Reschedule hearing' : 'Set hearing'}</button>
+                </div>
+              )}
               {(a.status === 'open' || a.status === 'hearing') && (
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <input className={`${input} max-w-md`} aria-label={`Decision note for ${a.student}`} placeholder="What was changed, or why it is denied" value={note[a.id] || ''} onChange={(e) => setNote({ ...note, [a.id]: e.target.value })} />

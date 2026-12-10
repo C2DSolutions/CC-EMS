@@ -113,3 +113,15 @@ const attendanceRegister = {
 };
 
 export default attendanceRegister;
+
+export interface StateCodeRow { key: string; label: string; code: string }
+export interface StateCodes { reasons: StateCodeRow[]; statuses: StateCodeRow[] }
+export const stateCodesApi = {
+  get: () => api.get('/auth/attendance/state-codes/').then((r) => r.data as StateCodes),
+  save: (body: { reasons: Record<string, string>; statuses: Record<string, string> }) => api.put('/auth/attendance/state-codes/', body).then((r) => r.data as StateCodes),
+  report: async (from: string, to: string) => {
+    const res = await api.get('/auth/attendance/state-report/', { params: { from, to }, responseType: 'blob' });
+    const href = URL.createObjectURL(res.data as Blob);
+    const a = document.createElement('a'); a.href = href; a.download = `attendance-${from}-${to}.csv`; a.click(); URL.revokeObjectURL(href);
+  },
+};

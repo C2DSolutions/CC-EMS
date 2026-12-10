@@ -71,6 +71,9 @@ function Child({ child, mine, reload }: { child: UsChild; mine: UsMine; reload: 
               <p className="text-slate-600">{a.requested_change}</p>
               <p className="text-xs text-slate-500">Sent {day(a.created_at)} · the school answers by {day(a.due_date)}</p>
               {a.decision_note && <p className="mt-1 rounded-lg bg-slate-50 p-2 text-slate-700">School's decision: {a.decision_note}</p>}
+              {a.status === 'hearing' && (a.hearing_at
+                ? <p className="mt-1 text-xs font-semibold text-slate-700">Your hearing is on {new Date(a.hearing_at).toLocaleString()} with {a.hearing_officer}.</p>
+                : <p className="mt-1 text-xs text-slate-600">You asked for a hearing. The school will tell you the date.</p>)}
               {a.family_statement && <p className="mt-1 text-xs text-slate-600">Your statement is kept with the record: {a.family_statement}</p>}
               {a.status === 'denied' && child.you_hold_rights && (
                 <div className="mt-2 space-y-2">
