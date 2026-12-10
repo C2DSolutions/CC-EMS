@@ -136,6 +136,67 @@ def install():
         key=['student'], order_by=('student__student_id',),
         example=[['DS-2026001', 'Peanuts', 'yes', 'Asthma', 'Inhaler as needed', '', 'Dr. Lee', '555-0100', 'BlueCross', 'BC-123456', 'yes', '']]))
 
+    def _race_text(o):
+        from services.education.students.models import RACE_CHOICES
+
+        labels = dict(RACE_CHOICES)
+        return '; '.join(labels.get(k, k) for k in o.race)
+
+    def _program_validate(clean, ctx):
+        """Race and ethnicity are typed as words in the file and kept as a list and a yes/no/blank on the record."""
+        from services.education.students.models import RACE_CHOICES
+
+        errors = []
+        by_label = {k: k for k, _ in RACE_CHOICES}
+        by_label.update({label.lower(): k for k, label in RACE_CHOICES})
+        raw = clean.get('race')
+        if isinstance(raw, str):
+            keys = []
+            for part in [p.strip().lower() for p in raw.replace(',', ';').split(';') if p.strip()]:
+                if part not in by_label:
+                    errors.append(f'Race "{part}" is not one of: ' + ', '.join(label for _, label in RACE_CHOICES))
+                elif by_label[part] not in keys:
+                    keys.append(by_label[part])
+            clean['race'] = keys
+        h = clean.get('hispanic_latino')
+        if isinstance(h, str):
+            v = h.strip().lower()
+            if v in ('', 'not reported'):
+                clean['hispanic_latino'] = None
+            elif v in ('yes', 'y', 'true', '1'):
+                clean['hispanic_latino'] = True
+            elif v in ('no', 'n', 'false', '0'):
+                clean['hispanic_latino'] = False
+            else:
+                errors.append('Hispanic or Latino must be yes, no or empty (not reported)')
+        lunch = (clean.get('lunch_status') or '').strip().lower()
+        if lunch not in ('', 'free', 'reduced', 'paid'):
+            errors.append('Meal program must be free, reduced, paid or empty')
+        clean['lunch_status'] = lunch
+        return errors
+
+    register('student_program_info', model_kind(
+        label='Student program and demographic data', order=14.5, model='education_students.StudentProgramInfo', filename='student_program_info.csv',
+        depends=['students'], singular='program record',
+        help='Race and ethnicity (leave empty if the family declined), English learner, IEP, 504, meal program, homeless, foster, military and migrant. '
+             'Sensitive: only administrators should handle this file. One row per student. Race: words from White, Black or African American, Asian, '
+             'American Indian or Alaska Native, Native Hawaiian or Other Pacific Islander, Middle Eastern or North African, separated by semicolons.',
+        cols=[col('student', 'Student number', 'ref', True, ref='student', aliases=['studentid', 'studentno']),
+              col('hispanic_latino', 'Hispanic or Latino (yes/no)', aliases=['hispanic', 'ethnicity'],
+                  export=lambda o: '' if o.hispanic_latino is None else ('yes' if o.hispanic_latino else 'no')),
+              col('race', 'Race', export=_race_text),
+              col('english_learner', 'English learner (yes/no)', 'bool', default=False, aliases=['ell', 'el']),
+              col('home_language', 'Home language'),
+              col('has_iep', 'IEP (yes/no)', 'bool', default=False, aliases=['iep']),
+              col('has_504', '504 plan (yes/no)', 'bool', default=False, aliases=['504', 'plan504']),
+              col('lunch_status', 'Meal program (free/reduced/paid)', aliases=['lunch', 'meals']),
+              col('homeless', 'Homeless (yes/no)', 'bool', default=False, aliases=['mckinneyvento']),
+              col('foster_care', 'Foster care (yes/no)', 'bool', default=False, aliases=['foster']),
+              col('military_connected', 'Military-connected (yes/no)', 'bool', default=False, aliases=['military']),
+              col('migrant', 'Migrant (yes/no)', 'bool', default=False)],
+        key=['student'], order_by=('student__student_id',), validate=_program_validate,
+        example=[['DS-2026001', 'no', 'White; Asian', 'no', 'English', 'no', 'no', 'free', 'no', 'no', 'no', 'no']]))
+
     register('immunizations', model_kind(
         label='Immunisations', order=15, model='education_students.Immunization', filename='immunizations.csv', depends=['students'],
         singular='immunisation',

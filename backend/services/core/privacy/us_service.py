@@ -150,3 +150,35 @@ def face_blocked(school) -> str:
     if state in FACE_BANNED_STATES:
         return 'New York does not allow facial recognition in schools, so it cannot be turned on for a school in New York.'
     return ''
+
+
+def tell(user, title, message):
+    """An in-app notice to one person (best effort: never blocks the action that caused it)."""
+    from services.core.user_notifications.utils import create_user_notification
+
+    return create_user_notification(user, title, message, 'system') if user else None
+
+
+def tell_family(student, title, message) -> int:
+    """A notice to the student's parent logins. Returns how many were told."""
+    n = 0
+    for profile in student.parents.select_related('user'):
+        if tell(profile.user, title, message):
+            n += 1
+    return n
+
+
+def tell_all_families(title, message) -> int:
+    """A notice to every parent login at the current school (the annual FERPA notice)."""
+    ParentProfile = apps.get_model('core_accounts', 'ParentProfile')
+    n = 0
+    for p in ParentProfile.objects.filter(linked_students__isnull=False).select_related('user').distinct():
+        if tell(p.user, title, message):
+            n += 1
+    return n
+
+
+def student_login_blocked(student, school) -> bool:
+    """COPPA: a student under 13 gets no sign-in of their own until the school has authorised educational collection."""
+    a = age_of(student)
+    return a is not None and a < COPPA_AGE and not settings_for(school).coppa_authorised

@@ -71,6 +71,7 @@ PACK = {
                    'yes', 'yes', 'yes', 'yes', '1'],
                   ['S-0001', 'Rosa', 'Lopez', 'grandparent', '', '555-0299', '', '', '', '', '', 'no', 'no', 'no', 'yes', 'yes', 'no', 'yes', 'no', '3']],
     'student_health': [['S-0001', 'Peanuts', 'yes', 'Asthma', 'Inhaler', '', 'Dr. Lee', '555-0100', 'BlueCross', 'BC-1', 'yes', '']],
+    'student_program_info': [['S-0001', 'no', 'White; Asian', 'yes', 'Spanish', 'yes', 'no', 'free', 'no', 'no', 'no', 'no']],
     'immunizations': [['S-0001', 'MMR', '1', '2018-03-14', 'no', '', ''], ['S-0002', 'MMR', '1', '', 'yes', 'Religious', '']],
     'admissions': [['', 'Noah Miller', 'noah@pack.test', '555-0301', '2021-05-02', 'male', 'Kindergarten', '', '2026-2027', 'reviewing', '', 'Visit booked',
                     '', '', 'Emma Miller', '555-0301', '', '', '', '12 Oak St', 'Springfield']],

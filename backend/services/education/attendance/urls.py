@@ -2,6 +2,7 @@ from django.urls import path
 from . import views
 from . import analytics_views
 from . import register
+from . import state_codes
 from .views import class_attendance_statistics, student_attendance_history, student_attendance_summary
 
 urlpatterns = [
@@ -11,6 +12,8 @@ urlpatterns = [
     path('student/<str:student_id>/day/<str:day>/', register.update_daily_record, name='student-attendance-day'),
     path('student/<str:student_id>/', student_attendance_history, name='student-attendance-history'),
     # Codes, lessons, absence reports and alerts
+    path('state-codes/', state_codes.state_codes, name='attendance-state-codes'),
+    path('state-report/', state_codes.state_report, name='attendance-state-report'),
     path('settings/', register.attendance_settings, name='attendance-settings'),
     path('periods/', register.period_roster, name='attendance-period-roster'),
     path('periods/save/', register.save_period_attendance, name='attendance-period-save'),

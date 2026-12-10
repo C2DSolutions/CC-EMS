@@ -94,6 +94,8 @@ class AmendmentRequest(models.Model):
     decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     decided_at = models.DateTimeField(null=True, blank=True)
     family_statement = models.TextField(blank=True, help_text='Statement of disagreement the parent adds; kept with the record')
+    hearing_at = models.DateTimeField(null=True, blank=True, help_text='When the hearing is held (99.22)')
+    hearing_officer = models.CharField(max_length=255, blank=True, help_text='An official with no direct interest in the outcome')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -65,6 +65,12 @@ def student_credential_reset(request, pk):
         return _forbidden()
     student = get_object_or_404(_students(request.user), pk=pk)
     who = request.query_params.get('who') or request.data.get('who') or 'student'
+    if who != 'parent':
+        from services.core.privacy.us_service import student_login_blocked
+
+        if student_login_blocked(student, getattr(request, 'tenant', None) or student.tenant):
+            return Response({'error': 'This student is under 13. Record the school\'s COPPA authorisation (Security & privacy > Privacy) before giving the child a sign-in. The parent\'s login is not affected.'},
+                            status=status.HTTP_403_FORBIDDEN)
     user = parent_user_for_student(student) if who == 'parent' else _user_for_email(student.email)
     if not user:
         return Response({'error': f'No {who} portal account exists for this student.'}, status=status.HTTP_404_NOT_FOUND)
@@ -128,8 +134,12 @@ def credential_issue_missing(request, kind):
         batch = 8
     users = []
     if kind == 'students':
+        from services.core.privacy.us_service import student_login_blocked
+
+        school = getattr(request, 'tenant', None)
         for s in _students(request.user).filter(is_active=True):
-            users.append(_user_for_email(s.email))
+            if not (school and student_login_blocked(s, school)):       # COPPA: no sign-in for an unauthorised under-13
+                users.append(_user_for_email(s.email))
             users.append(parent_user_for_student(s))
     elif kind == 'teachers':
         users = [_user_for_email(t.email) for t in _teachers(request.user)]

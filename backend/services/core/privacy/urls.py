@@ -34,6 +34,7 @@ urlpatterns = [
     path('us/disclosures/', us_api.disclosures, name='us-disclosures'),
     path('us/amendments/', us_api.amendments, name='us-amendments'),
     path('us/amendments/<uuid:pk>/decide/', us_api.amendment_decide, name='us-amendment-decide'),
+    path('us/amendments/<uuid:pk>/hearing/', us_api.amendment_hearing, name='us-amendment-hearing'),
     path('us/coppa/', us_api.coppa_report, name='us-coppa'),
     path('us/my/', us_api.my, name='us-my'),
     path('us/my/directory/', us_api.my_directory_choice, name='us-my-directory'),

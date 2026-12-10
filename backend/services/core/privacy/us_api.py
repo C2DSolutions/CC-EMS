@@ -38,7 +38,8 @@ def _amendment(a):
     return {'id': str(a.id), 'student': a.student.full_name, 'student_id': a.student.student_id, 'student_pk': str(a.student_id),
             'record': a.record_description, 'requested_change': a.requested_change, 'status': a.status, 'status_label': a.get_status_display(),
             'due_date': a.due_date.isoformat(), 'overdue': a.overdue, 'decision_note': a.decision_note, 'family_statement': a.family_statement,
-            'requester': _name(a.requester), 'created_at': _local(a.created_at), 'decided_at': _local(a.decided_at)}
+            'requester': _name(a.requester), 'created_at': _local(a.created_at), 'decided_at': _local(a.decided_at),
+            'hearing_at': _local(a.hearing_at), 'hearing_officer': a.hearing_officer}
 
 
 def _disclosure(d):
@@ -75,6 +76,13 @@ def school_settings(request):
             cfg.directory_fields = fields
         if d.get('annual_notice_sent'):
             cfg.annual_notice_at = timezone.now()
+        told = None
+        if d.get('annual_notice_send'):
+            cfg.annual_notice_at = timezone.now()
+            told = us.tell_all_families(
+                f'Annual notice of your rights under FERPA ({request.tenant.name})',
+                'You may look at your child\'s education record, ask for a correction, opt out of directory information and see who the record was shared with. '
+                'Open Privacy & consent to use these rights. A public page lists the student data the school holds.')
         if 'coppa_contact' in d:
             cfg.coppa_contact = str(d['coppa_contact'] or '')[:255]
         if 'coppa_authorised' in d:
@@ -90,6 +98,7 @@ def school_settings(request):
             return Response({'error': 'Choose at least one directory field, or turn directory information off.'}, status=BAD)
         cfg.save()
     return Response({
+        'notice_sent_to': told if request.method == 'POST' else None,
         'school_code': school.tenant_code, 'us_state': cfg.us_state, 'states': us.US_STATES, 'face_banned': cfg.us_state in us.FACE_BANNED_STATES,
         'face_needs_written_consent': cfg.us_state in us.FACE_CONSENT_LAW_STATES,
         'directory_enabled': cfg.directory_enabled, 'directory_fields': cfg.directory_fields,
@@ -217,6 +226,39 @@ def amendment_decide(request, pk):
         return Response({'error': 'Say what was changed, or why the request was denied.'}, status=BAD)
     a.status, a.decision_note, a.decided_by, a.decided_at = decision, note, request.user, timezone.now()
     a.save()
+    if decision in ('amended', 'denied'):
+        words = ('The school has amended the record.' if decision == 'amended' else
+                 'The school did not amend the record. You may ask for a hearing and add a statement that stays with the record.')
+        us.tell(a.requester, f'Your request about {a.student.full_name}\'s record', f'{words} Reason: {note}')
+    return Response({'request': _amendment(a)})
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def amendment_hearing(request, pk):
+    """Set the date of the hearing and who conducts it. The family is told. The hearing official must have no direct interest in the outcome."""
+    from django.utils.dateparse import parse_datetime
+
+    denied = _admin(request)
+    if denied:
+        return denied
+    a = AmendmentRequest.objects.filter(school=request.tenant, pk=pk).select_related('student', 'requester').first()
+    if a is None:
+        return Response({'error': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+    if a.status != 'hearing':
+        return Response({'error': 'The family has not asked for a hearing on this request.'}, status=BAD)
+    d = request.data or {}
+    when, officer = parse_datetime(str(d.get('when') or '')), str(d.get('officer') or '').strip()
+    if when is None or not officer:
+        return Response({'error': 'Give the date and time, and the name of the official who will hear it.'}, status=BAD)
+    if timezone.is_naive(when):
+        when = timezone.make_aware(when)
+    if when <= timezone.now():
+        return Response({'error': 'The hearing must be in the future.'}, status=BAD)
+    a.hearing_at, a.hearing_officer = when, officer[:255]
+    a.save(update_fields=['hearing_at', 'hearing_officer'])
+    us.tell(a.requester, f'Hearing about {a.student.full_name}\'s record',
+            f'Your hearing is on {timezone.localtime(when):%d %b %Y at %H:%M}, with {officer}. You may bring a person of your choice.')
     return Response({'request': _amendment(a)})
 
 

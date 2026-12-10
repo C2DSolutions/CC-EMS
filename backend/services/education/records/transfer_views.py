@@ -73,6 +73,14 @@ def transfer(request, pk):
             t = RecordTransfer.objects.create(record=record, kind=kind, to_school=to_school[:200], sent_on=sent_on, note=str(d.get('note') or '')[:300],
                                               snapshot=record_payload(record), issued_by=request.user)
         audit_write(request, 'CREATE', 'records/transfer', t.pk, {'record': str(record.pk), 'kind': kind, 'to_school': t.to_school})
+        try:   # FERPA 99.32: a record sent to another school goes in the disclosure log
+            from services.core.privacy import us_service
+            from services.core.tenants.context import get_current_tenant
+
+            us_service.log_disclosure(get_current_tenant(), record.student, recipient=t.to_school, basis='transfer', records='Cumulative record (student guidance register)',
+                                      explanation=f'Sent {t.sent_on:%Y-%m-%d}.', by=request.user, automatic=True)
+        except Exception:
+            pass
         return Response(_issue(t, full=True), status=status.HTTP_201_CREATED)
     audit_read(request, 'records/transfer', record.pk)
     return Response({'problems': problems, 'ready': not problems, 'retention': retention.dates(record),
