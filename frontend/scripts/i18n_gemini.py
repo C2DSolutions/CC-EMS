@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DEST = os.path.join(HERE, '..', 'src', 'i18n', 'phrases')
 KEY = os.environ.get('GEMINI_TRANSLATE_KEY', '')
 MODEL = os.environ.get('GEMINI_TRANSLATE_MODEL', 'gemini-3.5-flash-lite')
-BATCH = 60
+BATCH = 150
 NAMES = {'ur': 'Urdu', 'zh': 'Simplified Chinese', 'ko': 'Korean', 'ru': 'Russian', 'tr': 'Turkish', 'it': 'Italian', 'nl': 'Dutch',
          'pl': 'Polish', 'uk': 'Ukrainian', 'cs': 'Czech', 'ro': 'Romanian', 'hu': 'Hungarian', 'hr': 'Croatian', 'sr': 'Serbian (Latin script)',
          'sl': 'Slovenian', 'sq': 'Albanian'}

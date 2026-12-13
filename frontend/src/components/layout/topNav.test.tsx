@@ -129,3 +129,46 @@ describe('Top menu', () => {
     expect(useUIStore.getState().navLayout).toBe('side');
   });
 });
+
+describe('Top menu: star on the left, arrow opens a page\'s own pages', () => {
+  it('puts the star before the page name', () => {
+    renderNav();
+    hover('People');
+    const row = within(screen.getByRole('region')).getByText('Students').closest('li') as HTMLElement;
+    const buttons = within(row).getAllByRole('button');
+    expect(buttons[0].getAttribute('aria-label')).toBe('Add Students to favourites');
+    expect(buttons[1].textContent).toBe('Students');
+  });
+
+  it('the arrow is on the right, opens its pages when the pointer rests on it, and closes them when the pointer leaves', () => {
+    renderNav();
+    hover('Academics');
+    const panel = screen.getByRole('region');
+    const arrow = within(panel).getByLabelText('Show the pages in Timetable');
+    const row = arrow.closest('li') as HTMLElement;
+    expect(within(row).getAllByRole('button').pop()).toBe(arrow);
+    fireEvent.mouseEnter(arrow);
+    expect(within(panel).getByLabelText('Hide the pages in Timetable')).toBeTruthy();
+    fireEvent.mouseOut(row, { relatedTarget: panel });          // the pointer moves off the row but stays inside the menu
+    expect(within(panel).getByLabelText('Show the pages in Timetable')).toBeTruthy();
+  });
+
+  it('the arrow shows the pages inside a page, and going to one closes the menu', () => {
+    renderNav();
+    hover('Academics');
+    const panel = screen.getByRole('region');
+    expect(within(panel).queryByText('Lesson Attendance')).toBeNull();
+    fireEvent.click(within(panel).getByLabelText('Show the pages in Timetable'));
+    expect(within(panel).getByLabelText('Hide the pages in Timetable').getAttribute('aria-expanded')).toBe('true');
+    const first = within(panel).getByLabelText('Hide the pages in Timetable').closest('li')!.querySelector(':scope > ul button') as HTMLElement;
+    expect(first).toBeTruthy();
+    fireEvent.click(first);
+    expect(screen.queryByRole('region')).toBeNull();
+  });
+
+  it('a page with no inner pages has no arrow button', () => {
+    renderNav();
+    hover('People');
+    expect(within(screen.getByRole('region')).queryByLabelText('Show the pages in Students')).toBeNull();
+  });
+});

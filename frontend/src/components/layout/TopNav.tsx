@@ -13,6 +13,8 @@ import { useRegion } from '@/utils/region';
 import { useUIStore } from '@/store/uiStore';
 import { FAVOURITES_FULL_MESSAGE, useFavourites } from '@/store/favouritesStore';
 import { buildSections } from './navSections';
+import * as tabSets from './moduleTabs';
+import type { ModuleTab } from './ModuleTabsLayout';
 import { useNavItems } from './useNavItems';
 import { menuItems as settingsSections } from '@/pages/settings/components/SettingsSidebar';
 
@@ -78,6 +80,14 @@ export function tabsThatFit(widths: number[], available: number): number {
   return Math.max(1, n);
 }
 
+/** The pages inside a menu page (its tabs), so the small arrow beside a page can open them. */
+const SUBMENUS: Record<string, ModuleTab[]> = {
+  '/education/exams': tabSets.examTabs, '/education/attendance': tabSets.attendanceTabs, '/education/academic-setup': tabSets.academicSetupTabs,
+  '/education/gradebook': tabSets.gradebookTabs, '/education/timetable': tabSets.timetableTabs, '/education/behaviour': tabSets.behaviourTabs,
+  '/education/accounts': tabSets.accountsTabs, '/education/fees': tabSets.feesTabs, '/education/salary': tabSets.salaryTabs,
+  '/education/communication': tabSets.communicationTabs, '/education/analytics': tabSets.reportsTabs, '/education/certificates': tabSets.certificatesTabs,
+  '/education/hr': tabSets.hrTabs, '/education/front-desk': tabSets.frontDeskTabs,
+};
 const pathOf = (href?: string) => (href || '').split('?')[0];
 /** The same page is listed once, even when two menu entries lead to it. */
 const dedupe = (links: NavLinkItem[]) => links.filter((l, i) => !l.href || links.findIndex((o) => o.href === l.href) === i);
@@ -112,6 +122,7 @@ export default function TopNav() {
   const favourites = useFavourites();
 
   const [openId, setOpenId] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);        // the page whose own pages are showing
   const openTimer = useRef<number | null>(null);
   const closeTimer = useRef<number | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -136,6 +147,7 @@ export default function TopNav() {
   };
   const keepOpen = () => { if (closeTimer.current) window.clearTimeout(closeTimer.current); };
 
+  useEffect(() => { if (!openId) setExpanded(null); }, [openId]);
   useEffect(() => { clear(); setOpenId(null); }, [location.pathname, location.search]);          // going somewhere closes the panel
   useEffect(() => {
     if (!openId) return undefined;
@@ -248,16 +260,32 @@ export default function TopNav() {
                 {links.map((l) => {
                   const cur = isCurrent(l.href);
                   const starred = !!l.href && favourites.has(l.href);
+                  const subs = l.href ? SUBMENUS[pathOf(l.href)] : undefined;
+                  const open = expanded === l.key;
                   return (
-                    <li key={l.key} className={`group flex items-center gap-1 rounded-[var(--radius-lg,8px)] ${cur ? 'bg-white/15' : ''}`}>
-                      <button onClick={() => go(l)} className={`flex min-w-0 flex-1 items-center gap-2 px-2.5 py-2 text-left text-base tracking-wider ${cur ? 'font-bold text-white' : 'text-white/80 hover:text-white'}`}>
-                        <span aria-hidden="true" className="shrink-0 text-xs">&gt;</span><span className="truncate">{l.label}</span>
-                      </button>
-                      {l.href && (
-                        <button onClick={() => star(l)} aria-label={starred ? `Remove ${l.label} from favourites` : `Add ${l.label} to favourites`} aria-pressed={starred}
-                          className={`mr-1 rounded p-1 ${starred ? 'text-white' : 'text-white/60 hover:text-white'}`}>
-                          <Star size={15} fill={starred ? 'currentColor' : 'none'} />
-                        </button>
+                    <li key={l.key} className={`group rounded-[var(--radius-lg,8px)] ${cur ? 'bg-white/15' : ''}`} onMouseLeave={() => setExpanded(null)}>
+                      <div className="flex items-center gap-1">
+                        {l.href ? (
+                          <button onClick={() => star(l)} aria-label={starred ? `Remove ${l.label} from favourites` : `Add ${l.label} to favourites`} aria-pressed={starred}
+                            className={`ml-1 shrink-0 rounded p-1 ${starred ? 'text-white' : 'text-white/60 hover:text-white'}`}>
+                            <Star size={15} fill={starred ? 'currentColor' : 'none'} />
+                          </button>
+                        ) : <span aria-hidden="true" className="ml-1 w-[23px] shrink-0" />}
+                        <button onClick={() => go(l)} className={`min-w-0 flex-1 truncate px-1.5 py-2 text-left text-base tracking-wider ${cur ? 'font-bold text-white' : 'text-white/80 hover:text-white'}`}>{l.label}</button>
+                        {subs && (
+                          <button onMouseEnter={() => setExpanded(l.key)} onFocus={() => setExpanded(l.key)} onClick={() => setExpanded(open ? null : l.key)}
+                            aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} the pages in ${l.label}`}
+                            className="mr-1 shrink-0 rounded p-1.5 text-white/80 hover:bg-white/15 hover:text-white">
+                            <ChevronRight size={14} className={`transition-transform ${open ? 'rotate-90' : ''}`} />
+                          </button>
+                        )}
+                      </div>
+                      {subs && open && (
+                        <ul className="mb-1 ml-9 border-l border-white/25 pl-2">
+                          {subs.map((t) => (
+                            <li key={t.id}><button onClick={() => go({ key: `${l.key}:${t.id}`, label: t.label, href: t.path })} className="w-full truncate px-2 py-1 text-left text-sm tracking-wide text-white/80 hover:text-white">{t.label}</button></li>
+                          ))}
+                        </ul>
                       )}
                     </li>
                   );
