@@ -37,7 +37,7 @@ export default tseslint.config(
   {
     // New and audited screens must stay clean: any accessibility finding here fails the lint run.
     files: [
-      'src/components/privacy/UsPrivacyPanel.tsx', 'src/components/privacy/UsFamilyRights.tsx', 'src/pages/StudentDataPage.tsx', 'src/components/students/ProgramsPanel.tsx', 'src/components/attendance/StateCodes.tsx',
+      'src/components/privacy/UsPrivacyPanel.tsx', 'src/components/privacy/UsFamilyRights.tsx', 'src/pages/StudentDataPage.tsx', 'src/components/students/ProgramsPanel.tsx', 'src/components/attendance/StateCodes.tsx', 'src/pages/education/quizzes/QuizzesPage.tsx', 'src/pages/portals/student/StudentQuizPage.tsx',
     ],
     rules: { ...Object.fromEntries(Object.keys(jsxA11y.configs.recommended.rules).map((k) => [k, 'error'])), 'jsx-a11y/label-has-for': 'off', 'jsx-a11y/control-has-associated-label': 'off' },
   },

@@ -832,7 +832,7 @@ def publish_quiz(request):
         with transaction.atomic():
             quiz.is_published = True
             quiz.save()
-            question_count = quiz.questions.count()
+            question_count = quiz.questions.filter(is_published=True).count()      # marks follow the questions students will see
             exam = Exam.objects.create(
                 title=quiz.title,
                 exam_type='quiz',

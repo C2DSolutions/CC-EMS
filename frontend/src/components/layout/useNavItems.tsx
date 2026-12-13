@@ -137,6 +137,7 @@ export function useNavItems(): MenuItem[] {
     { id: 'timetable', label: 'Timetable', icon: <Calendar className="w-4 h-4" />, href: '/education/timetable', group: 'academics' },
     { id: 'attendance', label: 'Attendance', icon: <Hand className="w-4 h-4" />, href: '/education/attendance', group: 'academics' },
     { id: 'gradebook', label: 'Gradebook', icon: <BookOpen className="w-4 h-4" />, href: '/education/gradebook', group: 'academics' },
+    { id: 'quizzes', label: 'Quizzes', icon: <ClipboardCheck className="w-4 h-4" />, href: '/education/quizzes', always: true, group: 'academics' },
     { id: 'examination', label: 'Examination', icon: <Edit className="w-4 h-4" />, href: '/education/exams', group: 'academics' },
     { id: 'behaviour', label: 'Behaviour & Skills', icon: <Eye className="w-4 h-4" />, href: '/education/behaviour?tab=log', group: 'academics' },
     { id: 'cumulative-records', label: 'Cumulative Records', icon: <BookMarked className="w-4 h-4" />, href: '/education/records', always: true, group: 'academics' },
@@ -177,6 +178,7 @@ export function useNavItems(): MenuItem[] {
       href: '/teacher',
     },
     { id: 'my-classes', label: 'My Classes', icon: <GraduationCap className="w-4 h-4" />, href: '/teacher/classes', always: true, group: 'teaching' },
+    { id: 'quizzes', label: 'Quizzes', icon: <ClipboardCheck className="w-4 h-4" />, href: '/education/quizzes', always: true, group: 'teaching' },
     { id: 'class-reports', label: 'Class Reports', icon: <ClipboardList className="w-4 h-4" />, href: '/teacher/reports', always: true, group: 'teaching' },
     { id: 'staff-hr', label: 'Cover & My HR', icon: <Briefcase className="w-4 h-4" />, href: '/education/hr/cover', always: true, group: 'teaching' },
     { id: 'safety', label: 'Safety Reports', icon: <AlertOctagon className="w-4 h-4" />, href: '/education/safety', always: true, group: 'teaching' },
@@ -239,6 +241,14 @@ export function useNavItems(): MenuItem[] {
       icon: <Award className="w-4 h-4" />,
       href: '/student/results',
       group: 'learning'
+    },
+    {
+      id: 'quizzes',
+      label: 'Quizzes',
+      icon: <ClipboardCheck className="w-4 h-4" />,
+      href: '/student/quizzes',
+      group: 'learning',
+      always: true
     },
     {
       id: 'assignments',

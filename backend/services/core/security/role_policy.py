@@ -25,7 +25,7 @@ FAMILY = PERSONAL + (
     'portal/', 'family/', 'messaging/', 'messages/', 'communication/conversations', 'communication/messages',
     'communication/inbox', 'communication/threads', 'communication/announcements', 'attendance/absence-reports', 'calendar/', 'meetings/', 'library/', 'cafeteria/',
     'finance/payments/session', 'finance/online', 'admissions/', 'parent/', 'student/', 'homework-submissions/',
-    'forms/my/',
+    'forms/my/', 'exams/quizzes/attempts/',                         # a student's own go at a quiz
     'academics/homework-submissions', 'academics/homework/submit',
 )
 

@@ -187,6 +187,7 @@ THROUGH_PARENT = {
     'education_attendance.AttendanceAlert': 'student__tenant',
     'education_exams.Quiz': 'subject__tenant',
     'education_exams.QuizQuestion': 'quiz__subject__tenant',
+    'education_exams.QuizAttempt': 'quiz__subject__tenant',
     'education_exams.ExamSchedule': 'exam__tenant',
     'education_exams.ExamRegistration': 'exam__tenant',
     'education_finance.FeeStructure': 'class_ref__tenant',

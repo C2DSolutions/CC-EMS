@@ -168,9 +168,40 @@ class QuizQuestion(models.Model):
     options = models.JSONField(null=True, blank=True)  # List of choices for MCQ
     correct_answer = models.TextField()
     explanation = models.TextField(blank=True)
+    # Why each option is right or wrong, in the same order as `options` (an empty string where there is nothing to say).
+    option_reasons = models.JSONField(default=list, blank=True)
+    # A teacher can write questions ahead and release them one by one; students only see published ones.
+    is_published = models.BooleanField(default=True)
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['position', 'id']
 
     def __str__(self):
         return f"Question for {self.quiz.title} ({self.question_type})"
+
+    def correct_index(self):
+        """Which option is right (None when the question is not multiple choice or the answer matches no option)."""
+        opts = self.options or []
+        for i, o in enumerate(opts):
+            if str(o).strip() == str(self.correct_answer).strip():
+                return i
+        return None
+
+
+class QuizAttempt(models.Model):
+    """One go at a quiz by one student. A retry is a new attempt, so earlier scores are kept."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    quiz = models.ForeignKey(Quiz, on_delete=models.CASCADE, related_name='attempts')
+    student = models.ForeignKey('education_students.Student', on_delete=models.CASCADE, related_name='quiz_attempts')
+    answers = models.JSONField(default=dict, blank=True)          # {question id: option index chosen}
+    score = models.PositiveIntegerField(default=0)
+    total = models.PositiveIntegerField(default=0)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
 
 
 class ExamSchedule(models.Model):

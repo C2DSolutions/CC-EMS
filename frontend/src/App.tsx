@@ -256,6 +256,8 @@ import StudentDashboard from './pages/portals/student/StudentDashboard'
 import StudentPortalLayout from './pages/portals/student/StudentPortalLayout'
 import StudentAttendancePage from './pages/portals/student/StudentAttendancePage'
 import StudentResultsPage from './pages/portals/student/StudentResultsPage'
+import StudentQuizPage from './pages/portals/student/StudentQuizPage'
+import QuizzesPage from './pages/education/quizzes/QuizzesPage'
 import StudentTimetablePage from './pages/portals/student/StudentTimetablePage'
 import StudentFeesPage from './pages/portals/student/StudentFeesPage'
 import StudentNotificationsPage from './pages/portals/student/StudentNotificationsPage'
@@ -432,6 +434,7 @@ function App() {
                 </Route>
 
                 {/* Question Bank */}
+                <Route path="education/quizzes" element={<RoleBasedRoute allowedRoles={['admin', 'teacher']}><QuizzesPage /></RoleBasedRoute>} />
                 <Route path="education/question-bank" element={<QuestionBankPage />} />
                 <Route path="education/question-bank/chapters" element={<QuestionChaptersPage />} />
                 <Route path="education/question-bank/create" element={<CreatePaperPage />} />
@@ -729,6 +732,7 @@ function App() {
                   <Route index element={<StudentDashboard />} />
                   <Route path="attendance" element={<StudentAttendancePage />} />
                   <Route path="results" element={<StudentResultsPage />} />
+                  <Route path="quizzes" element={<StudentQuizPage />} />
                   <Route path="timetable" element={<StudentTimetablePage />} />
                   <Route path="fees" element={<StudentFeesPage />} />
                   <Route path="homework" element={<StudentAssignmentsPage />} />
