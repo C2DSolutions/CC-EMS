@@ -70,7 +70,7 @@ function FormEditor({ initial, onClose, onSaved }: { initial: FormTemplate | nul
   const save = async () => {
     setSaving(true);
     const payload = { title, body, due_date: due || null, audience, classes: audience === 'classes' ? classIds : [], questions, ppra_topics: topics };
-    try { initial ? await forms.update(initial.id, payload) : await forms.create(payload); toast.success('Saved as a draft.'); onSaved(); }
+    try { if (initial) await forms.update(initial.id, payload); else await forms.create(payload); toast.success('Saved as a draft.'); onSaved(); }
     catch (e) { toast.error(errorText(e, 'Could not save.')); } finally { setSaving(false); }
   };
 

@@ -232,7 +232,7 @@ const studentService = {
             res.data = normalizeStudent(res.data);
             return res;
           }
-        } catch (_) {}
+        } catch (_) { /* a failure here is ignored */ }
       }
     }
     try {

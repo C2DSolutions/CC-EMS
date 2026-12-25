@@ -102,7 +102,7 @@ export default function ChartOfAccountsPage() {
   const fetchHeads = async () => {
     try {
       const response = await ledgerService.getAccountHeads().catch(() => ({ data: [] }));
-      let apiHeads: AccountHead[] = (response.data || []).map((h: any) => ({
+      const apiHeads: AccountHead[] = (response.data || []).map((h: any) => ({
         id: h.id,
         name: h.name,
         type: h.type === 'income' ? 'Income' : 'Expense'

@@ -280,7 +280,7 @@ export default function FeesPaidSlipPage() {
         const mIdx = Number(parts[1]) - 1;
         return `${parts[2]} ${months[mIdx]}, ${parts[0]}`;
       }
-    } catch (e) {}
+    } catch (e) { /* a failure here is ignored */ }
     return dateStr;
   };
 

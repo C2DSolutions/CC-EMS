@@ -405,7 +405,7 @@ export default function CollectFeesPage() {
           date: collectionDate || new Date().toISOString().substring(0, 10)
         });
         localStorage.setItem('erp_collected_fees', JSON.stringify(existingLocal));
-      } catch (e) {}
+      } catch (e) { /* a failure here is ignored */ }
 
       setSubmittedReceipt({
         invoice_number: activeInvoice.invoice_number,
@@ -595,7 +595,7 @@ export default function CollectFeesPage() {
         const mIdx = Number(parts[1]) - 1;
         return `${parts[2]} ${months[mIdx]}, ${parts[0]}`;
       }
-    } catch (e) {}
+    } catch (e) { /* a failure here is ignored */ }
     return dateStr;
   };
 

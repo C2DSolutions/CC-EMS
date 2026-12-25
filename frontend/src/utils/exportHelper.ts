@@ -154,7 +154,7 @@ export function exportToPDF<T extends Record<string, any>>(
       : keys.map(k => String(k));
 
     // Create simple HTML for PDF conversion
-    let html = `<!DOCTYPE html>
+    const html = `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="UTF-8">

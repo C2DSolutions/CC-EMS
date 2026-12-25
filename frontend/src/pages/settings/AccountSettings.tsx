@@ -49,7 +49,7 @@ export default function AccountSettings() {
         const parsed = JSON.parse(savedProfile);
         if (parsed.name) setSchoolName(parsed.name);
         if (parsed.logoUrl) setSchoolLogo(parsed.logoUrl);
-      } catch (e) {}
+      } catch (e) { /* a failure here is ignored */ }
     }
 
     const savedAccount = localStorage.getItem('account_settings');
@@ -63,7 +63,7 @@ export default function AccountSettings() {
           currency: a.currency ?? base.currency,
           symbol: a.symbol ?? base.symbol
         });
-      } catch (e) {}
+      } catch (e) { /* a failure here is ignored */ }
     } else {
       api.get(API_ENDPOINTS.SETTINGS).then(res => {
         if (res.data && res.data.account) {
