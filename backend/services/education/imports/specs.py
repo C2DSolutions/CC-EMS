@@ -14,6 +14,8 @@ from decimal import Decimal, InvalidOperation
 from django.apps import apps
 from django.utils import timezone
 
+from services.core.tenants.identifiers import imported_id, with_prefix
+
 
 def norm(text) -> str:
     # Letters and digits of any script (Japanese, Arabic, Cyrillic...), so non-Latin names are not all reduced to an empty key.
@@ -95,7 +97,8 @@ def _student_ctx(ctx):
     if 'classes' not in ctx:
         ctx['classes'] = {norm(c.name): c for c in SchoolClass.objects.all()}
         ctx['sections'] = {(s.class_ref_id, norm(s.name)): s for s in Section.objects.all()}
-        ctx['student_ids'] = set(Student.all_objects.values_list('student_id', flat=True))
+        ctx['student_ids'] = set(Student.objects.values_list('student_id', flat=True))  # this school's
+        ctx['all_student_ids'] = set(Student.all_objects.values_list('student_id', flat=True))  # unique across schools
         ctx['people'] = {(norm(n), dob): sid for n, dob, sid in Student.objects.values_list('full_name', 'date_of_birth', 'student_id')}
         ctx['seen_ids'], ctx['seen_people'] = set(), set()
         # New numbers follow the school's latest registration number (e.g. DS-2026120 -> DS-2026121).
@@ -110,7 +113,7 @@ def _student_ctx(ctx):
             from services.core.tenants.identifiers import school_prefix
             code = school_prefix()
             ctx['id_prefix'], ctx['id_width'] = (f'{code}-STU', 4) if code else ('STU-', 3)
-        ctx['next_id'] = next_code(ctx['student_ids'], ctx['id_prefix'])
+        ctx['next_id'] = next_code(ctx['all_student_ids'], ctx['id_prefix'])
     return ctx
 
 
@@ -149,8 +152,11 @@ def check_student(row, ctx):
                 'blood_group', 'birth_form_id', 'previous_school'):
         clean[key] = text(row.get(key))
     clean['select_family'] = text(row.get('family'))
-    sid = text(row.get('student_id'))
+    typed = text(row.get('student_id'))
+    sid = imported_id(typed, ctx['student_ids'], ctx['all_student_ids'])
     duplicate = ''
+    if sid != typed and sid not in ctx['student_ids']:
+        note = f'Another school uses {typed}, so it is saved as {sid}'
     if sid:
         if sid in ctx['student_ids']:
             duplicate = f'Student number {sid} already exists'
@@ -193,6 +199,7 @@ def check_staff(row, ctx):
     if 'staff_emails' not in ctx:
         ctx['staff_emails'] = {e.lower() for e in Teacher._base_manager.values_list('email', flat=True)}  # unique across schools
         ctx['staff_ids'] = set(Teacher.objects.values_list('employee_id', flat=True))
+        ctx['all_staff_ids'] = set(Teacher._base_manager.values_list('employee_id', flat=True))  # unique across schools
         ctx['next_emp'] = next_code(ctx['staff_ids'], 'EMP-')
         ctx['seen_emails'], ctx['seen_emp'] = set(), set()
     errors, clean, note, duplicate = [], {}, '', ''
@@ -209,7 +216,10 @@ def check_staff(row, ctx):
     elif clean['email'] in ctx['seen_emails']:
         errors.append(f'{clean["email"]} appears twice in the file')
     ctx['seen_emails'].add(clean['email'])
-    emp = text(row.get('employee_id'))
+    typed = text(row.get('employee_id'))
+    emp = imported_id(typed, ctx['staff_ids'], ctx['all_staff_ids'])
+    if emp != typed and emp not in ctx['staff_ids']:
+        note = f'Another school uses {typed}, so it is saved as {emp}'
     if emp and emp in ctx['staff_ids'] and not duplicate:
         duplicate = f'Employee number {emp} already exists'
     elif emp and emp in ctx['seen_emp']:
@@ -232,8 +242,12 @@ def check_staff(row, ctx):
     clean['qualifications'] = [q.strip() for q in text(row.get('qualifications')).split(',') if q.strip()]
     clean['specializations'] = [q.strip() for q in text(row.get('subjects')).split(',') if q.strip()]
     if not emp and not errors and not duplicate:
-        emp = f'EMP-{str(ctx["next_emp"]).zfill(3)}'
-        ctx['next_emp'] += 1
+        while True:     # skip numbers this school already has under its own code
+            typed = f'EMP-{str(ctx["next_emp"]).zfill(3)}'
+            ctx['next_emp'] += 1
+            emp = imported_id(typed, ctx['staff_ids'], ctx['all_staff_ids'])
+            if emp not in ctx['staff_ids'] and emp not in ctx['seen_emp']:
+                break
         note = f'Gets employee number {emp}'
     clean['employee_id'] = emp
     if emp:
@@ -351,7 +365,7 @@ def check_balance(row, ctx):
         ctx['seen_balance'] = set()
     errors, clean, duplicate = [], {}, ''
     sid = text(row.get('student_id'))
-    student = ctx['students_by_id'].get(sid)
+    student = ctx['students_by_id'].get(sid) or ctx['students_by_id'].get(with_prefix(sid))
     if not sid:
         errors.append('Student number is missing')
     elif student is None:

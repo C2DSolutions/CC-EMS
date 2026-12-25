@@ -17,6 +17,9 @@ from faker import Faker
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'erp_core.settings')
 django.setup()
 
+# The real hasher is deliberately slow (seconds per password on a modest machine), which made the suite take hours.
+settings.PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
+
 
 fake = Faker()
 

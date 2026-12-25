@@ -37,6 +37,18 @@ def with_prefix(raw: str, tenant=None) -> str:
     return raw if raw.upper().startswith(f'{prefix}-') else f'{prefix}-{raw}'
 
 
+def imported_id(raw: str, own, everywhere, tenant=None) -> str:
+    """The ID to store for one read from a file. ``own`` are this school's IDs, ``everywhere`` every school's.
+
+    The file's ID is kept as it is, unless another school already uses it: then this school's code goes in front, as on the forms.
+    """
+    raw = (raw or '').strip()
+    if not raw or raw in own:
+        return raw
+    prefixed = with_prefix(raw, tenant)
+    return prefixed if prefixed in own or raw in everywhere else raw
+
+
 def next_id(model, field: str, stem: str, tenant=None, width: int = 4) -> str:
     """The next free ID for this school, for example ``GVS-STU0007``. Looks across all schools, so it can never collide."""
     prefix = school_prefix(tenant)

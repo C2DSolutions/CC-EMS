@@ -1,4 +1,6 @@
 """Portal logins: no auth backdoor, per-user generated passwords that work at the login endpoint."""
+from datetime import date, timedelta
+
 import pytest
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -64,6 +66,13 @@ def test_only_admins_can_read_credentials():
     student_user = PortalCredential.objects.get(user__email=student.email).user
     res = _client_for(student_user).get(f"/api/v1/auth/credentials/student/{other_student.pk}/")
     assert res.status_code == 403
+
+
+@pytest.mark.django_db
+def test_reset_works_for_a_young_student_with_no_school(admin):
+    student = StudentFactory(date_of_birth=date.today() - timedelta(days=8 * 365))
+    res = _client_for(admin).post(f"/api/v1/auth/credentials/student/{student.pk}/reset/?who=student")
+    assert res.status_code == 200
 
 
 @pytest.mark.django_db
