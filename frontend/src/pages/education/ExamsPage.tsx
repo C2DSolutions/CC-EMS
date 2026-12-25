@@ -141,7 +141,7 @@ export default function ExamsPage() {
       // Parse Exams
       const rawExams = Array.isArray(examsRes.data) ? examsRes.data : examsRes.data?.results || [];
       const mappedExams: Exam[] = rawExams.map((item: any) => {
-        let sDate = item.exam_date || '';
+        const sDate = item.exam_date || '';
         let eDate = item.exam_date || '';
         
         if (sDate) {
@@ -213,7 +213,7 @@ export default function ExamsPage() {
       const res = await api.get('/auth/exams/');
       const raw = Array.isArray(res.data) ? res.data : res.data?.results || [];
       const mapped = raw.map((item: any) => {
-        let sDate = item.exam_date || '';
+        const sDate = item.exam_date || '';
         let eDate = item.exam_date || '';
         if (sDate) {
           const d = new Date(sDate);

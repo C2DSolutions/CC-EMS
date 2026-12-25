@@ -139,7 +139,7 @@ export default function TeacherMarkAttendance() {
       const response = await classService.getAll().catch(() => ({ data: [] }));
       const rawClasses = extractListData<SchoolClass>(response.data || []);
       const seenClasses = new Set();
-      let classList: SchoolClass[] = [...rawClasses].filter((c: any) => {
+      const classList: SchoolClass[] = [...rawClasses].filter((c: any) => {
         const cid = String(c.id || c.name);
         if (seenClasses.has(cid)) return false;
         seenClasses.add(cid);

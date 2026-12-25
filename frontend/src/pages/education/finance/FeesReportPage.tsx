@@ -76,7 +76,7 @@ export default function FeesReportPage() {
       try {
         const d = new Date(inv.invoice_month);
         return d.toLocaleString('en-US', { month: 'long', year: 'numeric' });
-      } catch {}
+      } catch { /* a failure here is ignored */ }
     }
     return inv.fee_month || 'N/A';
   };

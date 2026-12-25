@@ -117,7 +117,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   markAllRead: async () => {
     try {
       await api.post(`${NOTIFICATIONS_BASE}/mark-all-read/`).catch(() => null);
-    } catch {}
+    } catch { /* a failure here is ignored */ }
     set((state) => ({
       notifications: state.notifications.map((n) => ({ ...n, is_read: true })),
       unreadCount: 0,

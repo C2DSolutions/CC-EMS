@@ -405,7 +405,7 @@ export default function AttendancePage() {
 
       // 3. Fetch all attendance records in range
       const datesInRange: string[] = [];
-      let current = parseDateOnly(reportStartDate);
+      const current = parseDateOnly(reportStartDate);
       const end = parseDateOnly(reportEndDate);
       while (current <= end) {
         const y = current.getFullYear();
@@ -415,7 +415,7 @@ export default function AttendancePage() {
         current.setDate(current.getDate() + 1);
       }
 
-      let mergedAttendance: any[] = [];
+      const mergedAttendance: any[] = [];
       for (const dateStr of datesInRange) {
         try {
           const res = await api.get(`/auth/attendance/?date=${dateStr}`).catch(() => ({ data: [] }));
@@ -537,7 +537,7 @@ export default function AttendancePage() {
 
       // 2. Fetch all teacher attendance in range
       const datesInRange: string[] = [];
-      let current = parseDateOnly(reportStartDate);
+      const current = parseDateOnly(reportStartDate);
       const end = parseDateOnly(reportEndDate);
       while (current <= end) {
         const y = current.getFullYear();
@@ -547,7 +547,7 @@ export default function AttendancePage() {
         current.setDate(current.getDate() + 1);
       }
 
-      let apiRecords: any[] = [];
+      const apiRecords: any[] = [];
       for (const dateStr of datesInRange) {
         try {
           const res = await api.get(`/auth/academics/teacher-attendance/?date=${dateStr}`).catch(() => ({ data: [] }));

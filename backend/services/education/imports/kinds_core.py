@@ -1,6 +1,7 @@
 """Gives the five original import kinds (classes, subjects, staff, students, opening balances) an exporter, an update
 mode and a place in the pack, without changing how their files are read."""
 from __future__ import annotations
+from services.core.tenants.identifiers import with_prefix
 
 from django.apps import apps
 
@@ -151,7 +152,7 @@ def _staff_finish(ctx):
     """Reporting lines, once everyone in the file exists."""
     Teacher = apps.get_model('education_academics', 'Teacher')
     for teacher, manager_no in ctx.get('managers', []):
-        boss = Teacher.objects.filter(employee_id=manager_no).first() or Teacher.objects.filter(email__iexact=manager_no).first()
+        boss = Teacher.objects.filter(employee_id__in=[manager_no, with_prefix(manager_no)]).first() or Teacher.objects.filter(email__iexact=manager_no).first()
         if boss is not None and boss.pk != teacher.pk and not _loops(boss, teacher):
             teacher.manager = boss
             teacher.save(update_fields=['manager', 'updated_at'])

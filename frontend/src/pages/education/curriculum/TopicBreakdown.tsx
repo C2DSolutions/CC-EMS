@@ -46,7 +46,7 @@ export default function TopicBreakdown() {
 
   const filteredUnits = useMemo(() => {
     if (!selectedSyllabus) return [];
-    let activeUnits = units.filter((unit) => unit.syllabus === selectedSyllabus);
+    const activeUnits = units.filter((unit) => unit.syllabus === selectedSyllabus);
     if (!searchText) return activeUnits;
 
     const normalized = searchText.toLowerCase();

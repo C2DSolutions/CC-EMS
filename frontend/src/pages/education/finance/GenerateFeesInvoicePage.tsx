@@ -143,7 +143,7 @@ export default function GenerateFeesInvoicePage() {
   };
 
   const activeStructures = useMemo(() => {
-    let targetClassIds: string[] = [];
+    const targetClassIds: string[] = [];
     
     if (activeTab === 'student') {
       if (selectedStudent) {
@@ -533,7 +533,7 @@ export default function GenerateFeesInvoicePage() {
           if (parsed.length > 0) {
             setSelectedBank(parsed[0].name);
           }
-        } catch (e) {}
+        } catch (e) { /* a failure here is ignored */ }
       } else {
         const defaultBanks = [{ id: 'b-1', name: 'First Community Bank' }];
         setBanks(defaultBanks);

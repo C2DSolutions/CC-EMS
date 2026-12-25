@@ -180,5 +180,7 @@ def tell_all_families(title, message) -> int:
 
 def student_login_blocked(student, school) -> bool:
     """COPPA: a student under 13 gets no sign-in of their own until the school has authorised educational collection."""
+    if school is None:      # a record attached to no school has no school to authorise it (and no settings to read)
+        return False
     a = age_of(student)
     return a is not None and a < COPPA_AGE and not settings_for(school).coppa_authorised

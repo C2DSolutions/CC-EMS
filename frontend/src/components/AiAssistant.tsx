@@ -115,7 +115,7 @@ function stopSpeaking() {
 function speakText(text: string, lang: VoiceLang, onEnd?: () => void) {
   if (!speechSynthesisSupported) return;
   stopSpeaking();
-  const clean = text.replace(/[#*_`~\[\]()|]/g, '').slice(0, 2000);
+  const clean = text.replace(/[#*_`~[\]()|]/g, '').slice(0, 2000);
   if (!clean.trim()) return;
   const utterance = new SpeechSynthesisUtterance(clean);
   utterance.rate = 1.0;

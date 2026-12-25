@@ -124,7 +124,7 @@ export default function InvoicesPage() {
             if (rcptKey) localPaymentsByInvoice[rcptKey] = (localPaymentsByInvoice[rcptKey] || 0) + amt;
           });
         }
-      } catch (e) {}
+      } catch (e) { /* a failure here is ignored */ }
 
       // Merge effective paid amounts onto invoices
       const mergedInvoices = loadedInvoices.map(inv => {
@@ -201,7 +201,7 @@ export default function InvoicesPage() {
         const mIdx = Number(parts[1]) - 1;
         return `${months[mIdx]} ${parts[0]}`;
       }
-    } catch (e) {}
+    } catch (e) { /* a failure here is ignored */ }
     return dateStr;
   };
 
@@ -530,7 +530,7 @@ export default function InvoicesPage() {
           date: new Date().toISOString().substring(0, 10)
         });
         localStorage.setItem('erp_collected_fees', JSON.stringify(localFeeReceipts));
-      } catch (e) {}
+      } catch (e) { /* a failure here is ignored */ }
 
       toast.success(`Payment of ${cur()} ${deposit.toLocaleString()} received for ${receivingInvoice.invoice_number}!`);
       setShowReceiveModal(false);

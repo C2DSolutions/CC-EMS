@@ -16,6 +16,8 @@ from decimal import Decimal
 from django.apps import apps
 from django.utils import timezone
 
+from services.core.tenants.identifiers import school_prefix
+
 from .specs import KINDS, email_ok, norm, parse_bool, parse_date, parse_gender, parse_money, text
 
 # ---------------------------------------------------------------------------------------------------------------- values
@@ -346,9 +348,19 @@ def _subject_name(o):
     return o.code or o.name
 
 
+def _also_as_typed(out):
+    """A file may name someone by the number as typed, though it was stored with this school's code in front."""
+    head = norm(f'{school_prefix()}-') if school_prefix() else ''
+    if head:
+        for key, obj in list(out.items()):
+            if key.startswith(head):
+                out.setdefault(key[len(head):], obj)
+    return out
+
+
 @lookup('teacher')
 def _teacher(ctx):
-    out = _by('education_academics.Teacher', 'employee_id')
+    out = _also_as_typed(_by('education_academics.Teacher', 'employee_id'))
     for k, v in _by('education_academics.Teacher', 'email').items():
         out.setdefault(k, v)
     return out
@@ -361,7 +373,7 @@ def _teacher_name(o):
 
 @lookup('student')
 def _student(ctx):
-    return _by('education_students.Student', 'student_id')
+    return _also_as_typed(_by('education_students.Student', 'student_id'))
 
 
 @ref_name('student')

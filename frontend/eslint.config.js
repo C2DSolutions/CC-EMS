@@ -29,6 +29,8 @@ export default tseslint.config(
       'jsx-a11y/label-has-for': 'off',
       'jsx-a11y/control-has-associated-label': 'off',
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+      // Full-width spaces are part of the Japanese printed forms (学　籍), so they are allowed in page text and templates as well as strings.
+      'no-irregular-whitespace': ['error', { skipJSXText: true, skipTemplates: true }],
       // The codebase uses `any` widely for API payloads; flag it without failing the run.
       '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
