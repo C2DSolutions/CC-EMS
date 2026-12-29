@@ -145,8 +145,9 @@ def test_balance_counts_working_days_and_new_types(hr):
                                     status='approved')
         TeacherLeave.objects.create(teacher=ann, leave_type='annual', start_date=mon, end_date=mon + timedelta(days=6),
                                     status='approved')
-    assert bal.used_for('personal') == 0.5 and bal.balance_for('personal') == 2.5
-    assert bal.used_for('annual') == 5 and bal.balance_for('annual') == 5   # weekend not counted
+    year = mon.year      # in the last week of December, next Monday is in the new year
+    assert bal.used_for('personal', year) == 0.5 and bal.balance_for('personal', year) == 2.5
+    assert bal.used_for('annual', year) == 5 and bal.balance_for('annual', year) == 5   # weekend not counted
 
 
 @pytest.mark.django_db
