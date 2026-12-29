@@ -253,12 +253,11 @@ def _ai_summarize(request, title, body, want_reply=False):
 
     if not body.strip():
         return None, Response({'error': 'There is nothing to summarise yet.'}, status=400)
-    if get_llm_client() is None:
-        return Response({**template_message_summary(title=title, body=body), **({'suggested_reply': ''} if want_reply else {})}), None
-
     ctx = AIContext.from_request(request)
     if not feature_enabled('ai_message_summary', ctx):
         return None, Response({'error': 'This AI feature is turned off for your school.'}, status=403)
+    if get_llm_client() is None:
+        return Response({**template_message_summary(title=title, body=body), **({'suggested_reply': ''} if want_reply else {})}), None
     llm = get_llm_client()
     try:
         check_rate_limit(ctx, 'ai_message_summary')
@@ -314,6 +313,10 @@ def _ai_translate(request, title, body, lang_code):
     lang_name = LANGUAGES.get(lang_code, (lang_code,))[0]
     if not body.strip():
         return None, Response({'error': 'There is nothing to translate yet.'}, status=400)
+    # Before anything is returned: a saved translation is AI output too.
+    ctx = AIContext.from_request(request)
+    if not feature_enabled('ai_translation', ctx):
+        return None, Response({'error': 'This AI feature is turned off for your school.'}, status=403)
     if get_llm_client() is None:
         return Response({**template_translation(title=title, body=body, target_language=lang_name), 'language': lang_code}), None
     key = hashlib.sha256(f'{title}\n{body}'.encode('utf8')).hexdigest()
@@ -321,9 +324,6 @@ def _ai_translate(request, title, body, lang_code):
     if hit:  # translated before: same text, same language, no new AI call
         return Response({'translated_text': hit.translated_text, 'source': 'ai', 'language': lang_code, 'cached': True}), None
 
-    ctx = AIContext.from_request(request)
-    if not feature_enabled('ai_translation', ctx):
-        return None, Response({'error': 'This AI feature is turned off for your school.'}, status=403)
     llm = get_llm_client()
     try:
         check_rate_limit(ctx, 'ai_translation')

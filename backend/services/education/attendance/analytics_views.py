@@ -5,6 +5,7 @@ Provides endpoints for the frontend analytics dashboard.
 
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
+from services.core.accounts.permissions import IsAdminOrTeacher
 from rest_framework.response import Response
 from rest_framework import status
 from django.apps import apps
@@ -31,7 +32,7 @@ AttendanceAlert = apps.get_model('education_attendance', 'AttendanceAlert')
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAdminOrTeacher])
 @cached_api_view(timeout=get_timeout('analytics'), cache_type='analytics')
 def attendance_analytics(request):
     """
@@ -90,7 +91,7 @@ def attendance_analytics(request):
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAdminOrTeacher])
 @cached_api_view(timeout=get_timeout('analytics'), cache_type='analytics')
 def attendance_patterns(request):
     """
@@ -152,7 +153,7 @@ def attendance_patterns(request):
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAdminOrTeacher])
 @cached_api_view(timeout=get_timeout('analytics'), cache_type='analytics')
 def attendance_alerts(request):
     """
@@ -328,7 +329,7 @@ def attendance_trends(request):
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAdminOrTeacher])
 def at_risk_students(request):
     """
     Get list of at-risk students for user's scope.

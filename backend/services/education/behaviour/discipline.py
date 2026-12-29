@@ -519,12 +519,12 @@ def detect_pattern(request, student_id):
     facts = incident_summary_text(found)
     kwargs = dict(student_name=s.full_name, pattern_type=found['pattern_type'], severity=found['severity'], facts=facts)
 
+    ctx = AIContext.from_request(request)
+    if not feature_enabled('ai_behaviour_pattern', ctx):
+        return Response({'error': 'This AI feature is turned off for your school.'}, status=403)
     if get_llm_client() is None:
         result = template_behaviour_pattern_explanation(**kwargs)
     else:
-        ctx = AIContext.from_request(request)
-        if not feature_enabled('ai_behaviour_pattern', ctx):
-            return Response({'error': 'This AI feature is turned off for your school.'}, status=403)
         llm = get_llm_client()
         try:
             check_rate_limit(ctx, 'ai_behaviour_pattern')

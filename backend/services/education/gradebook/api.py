@@ -597,12 +597,11 @@ def ai_comment_draft(request):
         tone=tone, language=language,
     )
 
-    if get_llm_client() is None:
-        return Response(template_report_comment(**kwargs))
-
     ctx = AIContext.from_request(request)
     if not feature_enabled('ai_report_comments', ctx):
         return Response({'error': 'This AI feature is turned off for your school.'}, status=403)
+    if get_llm_client() is None:
+        return Response(template_report_comment(**kwargs))
     llm = get_llm_client()
     try:
         check_rate_limit(ctx, 'ai_report_comments')

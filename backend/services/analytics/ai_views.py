@@ -24,7 +24,7 @@ from services.ai.generation import (
     standards_alignment_template, template_lesson_plan,
 )
 from services.ai.llm import LLMError, get_llm_client
-from services.ai.permissions import HasAIRole, IsAIAdmin, IsAIEducator
+from services.ai.permissions import IsAIAdmin, IsAIEducator, IsRiskViewer
 from services.ai.quota import AIQuotaExceeded, check_rate_limit, check_token_budget, feature_enabled, record_usage, requires_feature
 from services.core.tenants.localization import school_locale
 
@@ -114,6 +114,8 @@ def ai_lesson_plan(request):
         standards = standards.split('\n')
     standards = [str(s).strip()[:300] for s in (standards if isinstance(standards, list) else []) if str(s).strip()][:10]
 
+    if not feature_enabled('ai_lesson_plans', AIContext.from_request(request)):
+        return Response({'error': 'This AI feature is turned off for your school.'}, status=status.HTTP_403_FORBIDDEN)
     if get_llm_client() is None:
         # No AI provider yet: hand back a standard lesson structure, labelled as such.
         plan = template_lesson_plan(subject=subject, grade=grade, topic=topic, objectives=objectives, duration=duration)
@@ -336,7 +338,7 @@ def train_and_predict(request):
         cache.delete(lock)
 
 @api_view(['GET'])
-@permission_classes([HasAIRole])
+@permission_classes([IsRiskViewer])
 @requires_feature('ai_risk_scan')
 def get_student_predictions(request):
     StudentRisk = apps.get_model('analytics', 'StudentRisk')

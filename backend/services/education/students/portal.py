@@ -258,12 +258,11 @@ def homework_help(request, student_id, homework_id):
     kwargs = dict(title=h.title, subject=h.subject_name, instructions=h.description,
                  question=question, previous_hints=previous_hints)
 
-    if get_llm_client() is None:
-        return Response(template_homework_hint(**kwargs))
-
     ctx = AIContext.from_request(request)
     if not feature_enabled('ai_homework_help', ctx):
         return Response({'error': 'This AI feature is turned off for your school.'}, status=403)
+    if get_llm_client() is None:
+        return Response(template_homework_hint(**kwargs))
     llm = get_llm_client()
     try:
         check_rate_limit(ctx, 'ai_homework_help')

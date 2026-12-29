@@ -960,7 +960,7 @@ def fee_trends(request):
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsSchoolAdmin])
 @cached_api_view(cache_type='analytics')
 def at_risk_students(request):
     from django.apps import apps
@@ -992,7 +992,7 @@ def at_risk_students(request):
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsSchoolAdmin])
 @cached_api_view(cache_type='analytics')
 def ai_insights(request):
     from django.apps import apps

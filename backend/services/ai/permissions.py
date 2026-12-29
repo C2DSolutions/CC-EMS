@@ -32,6 +32,11 @@ class IsAIStaff(_RolePermission):
     roles = ("admin", "accountant")
 
 
+class IsRiskViewer(_RolePermission):
+    """Admins, accountants and teachers. Risk scores are advice for staff and are not shown to families."""
+    roles = ("admin", "accountant", "teacher")
+
+
 class IsAIEducator(_RolePermission):
     """Admins and teachers — content generation (lesson plans, quizzes)."""
     roles = ("admin", "teacher")
