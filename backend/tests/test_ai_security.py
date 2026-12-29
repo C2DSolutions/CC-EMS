@@ -1,4 +1,5 @@
 """Security & correctness tests for the AI assistant (docs/AI_UPGRADE_TODO.md, Phase 0)."""
+import datetime
 import json
 
 import pytest
@@ -29,6 +30,8 @@ def _user_for_student(s):
 
 
 def _student(school, cls=None, **kw):
+    # 15 years old: with a random age, an under-13 is refused the whole chat (COPPA), which is not what these tests are about.
+    kw.setdefault('date_of_birth', datetime.date.today().replace(month=1, day=1, year=datetime.date.today().year - 15))
     cls = cls or ClassFactory(school=school)
     return StudentFactory(tenant=school, current_class=cls, current_section=SectionFactory(class_obj=cls), **kw)
 
