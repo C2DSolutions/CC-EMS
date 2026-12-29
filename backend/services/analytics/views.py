@@ -1,4 +1,5 @@
-from services.core.accounts.permissions import IsSchoolAdmin
+from services.ai.quota import requires_feature
+from services.core.accounts.permissions import IsAdminOrTeacher, IsSchoolAdmin
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.decorators import api_view, permission_classes
@@ -13,7 +14,8 @@ from .models import StudentRisk, Recommendation
 from services.core.utils.cache import cached_api_view
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAdminOrTeacher])
+@requires_feature('ai_risk_scan')
 @cached_api_view(cache_type='analytics')
 def student_insights(request, student_id):
     """Get AI-powered insights for a student"""
@@ -67,7 +69,8 @@ def student_insights(request, student_id):
         return Response({'error': str(e)}, status=status.HTTP_404_NOT_FOUND)
 
 @api_view(['POST'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsSchoolAdmin])
+@requires_feature('ai_risk_scan')
 def batch_risk_assessment(request):
     """Run risk assessment for all students"""
     # 1. Trigger the new Machine Learning models (Isolation Forest + Random Forest)

@@ -536,12 +536,12 @@ def ai_screen_application(request, id):
         criteria=cfg['criteria'],
     )
 
+    ctx = AIContext.from_request(request)
+    if not feature_enabled('ai_admission_screening', ctx):
+        return Response({'error': 'This AI feature is turned off for your school.'}, status=403)
     if get_llm_client() is None:
         result = template_admission_screening(**kwargs)
     else:
-        ctx = AIContext.from_request(request)
-        if not feature_enabled('ai_admission_screening', ctx):
-            return Response({'error': 'This AI feature is turned off for your school.'}, status=403)
         llm = get_llm_client()
         try:
             check_rate_limit(ctx, 'ai_admission_screening')

@@ -11,6 +11,15 @@ class IsSchoolAdmin(permissions.BasePermission):
         return bool(request.user and request.user.is_authenticated and is_admin(request.user))
 
 
+class IsAdminOrTeacher(permissions.BasePermission):
+    """School staff who work with students. Families never: used for risk lists and other information about many children."""
+    message = 'Only school staff can see this.'
+
+    def has_permission(self, request, view):
+        from .decorators import get_user_role
+        return bool(request.user and request.user.is_authenticated and get_user_role(request.user) in ('admin', 'teacher'))
+
+
 class IsPlatformOwner(permissions.BasePermission):
     """Settings that affect every school (global feature flags)."""
 
