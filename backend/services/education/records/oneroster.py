@@ -160,7 +160,7 @@ def to_zip(rows: dict[str, list[list]], school) -> bytes:
 
         manifest = [['manifest.version', '1.0'], ['oneroster.version', '1.1']] + [[f'file.{k}', 'bulk'] for k in FILES] + [
             ['file.categories', 'absent'], ['file.demographics', 'absent'], ['file.lineItems', 'absent'], ['file.results', 'absent'],
-            ['source.systemName', 'CC-EMS'], ['source.systemCode', str(school.pk)]]
+            ['source.systemName', 'EMSwiz'], ['source.systemCode', str(school.pk)]]
         write('manifest', ['propertyName', 'value'], manifest)
         for name, header in FILES.items():
             write(name, header, rows[name])

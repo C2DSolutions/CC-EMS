@@ -338,7 +338,7 @@ export default function LoginPage() {
       </p>
       <p className="mt-2 text-center text-xs text-slate-500"><Link to="/legal/privacy" className="hover:underline">Privacy notice</Link> · <Link to="/legal/terms" className="hover:underline">Terms of use</Link></p>
 
-      <Modal open={helpOpen} onClose={() => setHelpOpen(false)} title="How to try CC-EMS" size="lg">
+      <Modal open={helpOpen} onClose={() => setHelpOpen(false)} title="How to try EMSwiz" size="lg">
         <div className="space-y-5 text-sm text-slate-700">
           <div className="flex gap-3">
             <UserPlus className="h-5 w-5 shrink-0 text-brand" />

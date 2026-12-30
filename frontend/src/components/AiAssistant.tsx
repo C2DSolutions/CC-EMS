@@ -83,13 +83,13 @@ const AI_SUGGESTIONS: Record<ChatMode, string[]> = {
 
 const WELCOME: Record<ChatMode, string> = {
   admin:
-    "Hi, I'm CodeCortex — your ERP AI assistant. Ask me about:\n• Student strength & attendance\n• Fee defaulters & finance overview\n• Staff & payroll\n• Exams, homework, behaviour, certificates",
+    "Hi, I'm EMSwiz — your ERP AI assistant. Ask me about:\n• Student strength & attendance\n• Fee defaulters & finance overview\n• Staff & payroll\n• Exams, homework, behaviour, certificates",
   teacher:
-    "Hi! I'm CodeCortex. Ask me about your class:\n• My attendance\n• My timetable\n• My homework\n• Student search & profiles",
+    "Hi! I'm EMSwiz. Ask me about your class:\n• My attendance\n• My timetable\n• My homework\n• Student search & profiles",
   parent:
-    "Hi! I'm CodeCortex. Ask me about your child:\n• My attendance\n• My fees & dues\n• My exam results\n• My certificates",
+    "Hi! I'm EMSwiz. Ask me about your child:\n• My attendance\n• My fees & dues\n• My exam results\n• My certificates",
   student:
-    "Hi! I'm CodeCortex. Ask me about your data:\n• My attendance\n• My fees & dues\n• My exam results\n• My timetable",
+    "Hi! I'm EMSwiz. Ask me about your data:\n• My attendance\n• My fees & dues\n• My exam results\n• My timetable",
 };
 
 function SpeakingDots() {
@@ -361,7 +361,7 @@ export default function AiAssistant({ mode = 'admin' }: { mode?: ChatMode }) {
         onClick={() => setOpen((o) => !o)}
         className="fixed bottom-5 right-5 z-50 flex items-center justify-center w-14 h-14 rounded-full bg-gradient-to-br from-purple-600 to-indigo-700 hover:from-purple-700 hover:to-indigo-800 text-white shadow-lg shadow-purple-300/50 hover:shadow-xl transition-all duration-200 active:scale-95"
         aria-label="Open AI Assistant"
-        title="CodeCortex AI Assistant"
+        title="EMSwiz AI Assistant"
       >
         {open ? <X className="w-6 h-6" /> : <Sparkles className="w-6 h-6" />}
       </button>
@@ -373,7 +373,7 @@ export default function AiAssistant({ mode = 'admin' }: { mode?: ChatMode }) {
               <Bot className="w-5 h-5" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold leading-tight tracking-tight">CodeCortex</p>
+              <p className="text-sm font-bold leading-tight tracking-tight">EMSwiz</p>
               <p className="text-[10px] opacity-75 font-medium tracking-wide uppercase">AI Assistant · {mode}</p>
             </div>
             <button

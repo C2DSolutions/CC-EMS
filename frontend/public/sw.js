@@ -1,4 +1,4 @@
-/* CC-EMS service worker: makes the app installable, shows push notifications, and gives a friendly page when offline.
+/* EMSwiz service worker: makes the app installable, shows push notifications, and gives a friendly page when offline.
  *
  * It deliberately stores very little. Nothing from /api/ is ever cached (it is private school data), and pages are
  * always loaded from the network first. Only the offline page, the icons and the app's own built files are kept.
@@ -47,8 +47,8 @@ self.addEventListener('fetch', (event) => {
 
 self.addEventListener('push', (event) => {
   let data = {};
-  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { title: 'CC-EMS', body: event.data ? event.data.text() : '' }; }
-  event.waitUntil(self.registration.showNotification(data.title || 'CC-EMS', {
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { title: 'EMSwiz', body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(self.registration.showNotification(data.title || 'EMSwiz', {
     body: data.body || '',
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.png',

@@ -49,7 +49,7 @@ class TestFiles:
         files = _read(r)
         assert set(files) == {'manifest', 'orgs', 'academicSessions', 'courses', 'classes', 'users', 'enrollments'}
         m = {row['propertyName']: row['value'] for row in files['manifest']}
-        assert m['oneroster.version'] == '1.1' and m['file.users'] == 'bulk' and m['file.results'] == 'absent' and m['source.systemName'] == 'CC-EMS'
+        assert m['oneroster.version'] == '1.1' and m['file.users'] == 'bulk' and m['file.results'] == 'absent' and m['source.systemName'] == 'EMSwiz'
 
     def test_the_header_of_each_file_is_the_one_roster_one(self, roster):
         z = zipfile.ZipFile(io.BytesIO(api(roster['admin']).get(URL).content))

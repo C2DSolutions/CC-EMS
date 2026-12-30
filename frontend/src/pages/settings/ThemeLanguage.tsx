@@ -56,12 +56,12 @@ export default function ThemeLanguage() {
     setHeaderBg(DEFAULT_THEME.headerBg);
     saveThemeSettings({ ...DEFAULT_THEME });
     setShowResetModal(false);
-    toast.success('Theme reset to the CodeCortex defaults.');
+    toast.success('Theme reset to the EMSwiz defaults.');
   };
 
   const accentsList = [
-    { id: 'teal', name: 'CodeCortex Teal', hex: '#0b6e66', bg: 'bg-teal-700' },
-    { id: 'indigo', name: 'CodeCortex Indigo', hex: '#4f46e5', bg: 'bg-indigo-600' },
+    { id: 'teal', name: 'EMSwiz Teal', hex: '#0b6e66', bg: 'bg-teal-700' },
+    { id: 'indigo', name: 'EMSwiz Indigo', hex: '#4f46e5', bg: 'bg-indigo-600' },
     { id: 'blue', name: 'Professional Blue', hex: '#2563eb', bg: 'bg-blue-600' },
     { id: 'green', name: 'Emerald Green', hex: '#16a34a', bg: 'bg-green-600' },
     { id: 'purple', name: 'Royal Amethyst', hex: '#9333ea', bg: 'bg-purple-600' },
@@ -100,7 +100,7 @@ export default function ThemeLanguage() {
 
   const presets = [
     {
-      name: 'CodeCortex Classic',
+      name: 'EMSwiz Classic',
       desc: 'Indigo accent, navy sidebar, light workspace (default)',
       themeMode: 'light',
       accentColor: 'indigo',
