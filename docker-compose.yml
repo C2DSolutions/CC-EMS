@@ -1,6 +1,6 @@
 # Self-hosted deployment — docker compose up -d --build
 #
-# Copy `.env.example` to `.env` in this directory and set SECRET_KEY / DB_PASSWORD
+# Copy `.env.example` to `.env` in this directory and set SECRET_KEY, DB_PASSWORD and FRONTEND_ORIGINS
 # before starting. All `${VAR}` placeholders are resolved from that `.env`.
 
 services:
@@ -10,7 +10,7 @@ services:
     environment:
       POSTGRES_DB: ${DB_NAME:-erp_db}
       POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -38,11 +38,12 @@ services:
     command: daphne -b 0.0.0.0 -p 8000 erp_core.asgi:application
     environment:
       DEBUG: "False"
-      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
+      FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:?set FRONTEND_ORIGINS in .env (your web app address)}
       DB_NAME: ${DB_NAME:-erp_db}
       DB_USER: ${DB_USER:-postgres}
-      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
       DB_HOST: db
       DB_PORT: "5432"
       REDIS_URL: redis://redis:6379/0
@@ -79,11 +80,12 @@ services:
     environment:
       SKIP_DB_SETUP: "1"
       DEBUG: "False"
-      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
+      FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:?set FRONTEND_ORIGINS in .env (your web app address)}
       DB_NAME: ${DB_NAME:-erp_db}
       DB_USER: ${DB_USER:-postgres}
-      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
       DB_HOST: db
       DB_PORT: "5432"
       REDIS_URL: redis://redis:6379/0
@@ -107,11 +109,12 @@ services:
     environment:
       SKIP_DB_SETUP: "1"
       DEBUG: "False"
-      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
+      FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:?set FRONTEND_ORIGINS in .env (your web app address)}
       DB_NAME: ${DB_NAME:-erp_db}
       DB_USER: ${DB_USER:-postgres}
-      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
       DB_HOST: db
       DB_PORT: "5432"
       REDIS_URL: redis://redis:6379/0
@@ -134,7 +137,6 @@ services:
     ports:
       - "80:80"
     volumes:
-      - media:/usr/share/nginx/html/media
       - static:/usr/share/nginx/html/staticfiles
     depends_on:
       - backend

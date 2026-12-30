@@ -7,6 +7,8 @@ from __future__ import annotations
 from django.conf import settings
 from django.core.files.storage import FileSystemStorage
 
+from services.core.storage.signed_media import SignedFileSystemStorage
+
 try:
     from storages.backends.s3 import S3Storage
 except ImportError:  # pragma: no cover
@@ -109,7 +111,7 @@ if S3Storage is not None and getattr(settings, 'USE_S3_STORAGE', False):
 
 else:
 
-    class MediaStorage(FileSystemStorage):  # type: ignore[no-redef]
+    class MediaStorage(SignedFileSystemStorage):  # type: ignore[no-redef]
         def __init__(self):
             super().__init__(location=settings.MEDIA_ROOT, base_url=settings.MEDIA_URL)
 
@@ -120,13 +122,13 @@ else:
             super().__init__(location=root, base_url=None)
 
 
-    class ReportsStorage(FileSystemStorage):  # type: ignore[no-redef]
+    class ReportsStorage(SignedFileSystemStorage):  # type: ignore[no-redef]
         def __init__(self):
             root = settings.MEDIA_ROOT / 'reports'
             super().__init__(location=root, base_url=settings.MEDIA_URL + 'reports/')
 
 
-    class PublicMediaStorage(FileSystemStorage):  # type: ignore[no-redef]
+    class PublicMediaStorage(SignedFileSystemStorage):  # type: ignore[no-redef]
         def __init__(self):
             root = settings.MEDIA_ROOT / 'public'
             super().__init__(location=root, base_url=settings.MEDIA_URL + 'public/')
