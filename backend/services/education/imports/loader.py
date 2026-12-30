@@ -44,11 +44,14 @@ def read_pack(path):
     return files, unknown
 
 
-def load(path, school, mode='update', out=None):
-    """Check and apply every file in the pack for `school`. Returns {kind: summary}, raising on a file that cannot be read."""
+def load(path, school, mode='update', out=None, adjust=None):
+    """Check and apply every file in the pack for `school`. Returns {kind: summary}, raising on a file that cannot be read.
+    ``adjust`` may change the rows ({kind: rows}) after they are read and before they are checked."""
     from services.core.tenants.context import use_tenant
 
     files, unknown = read_pack(path)
+    if adjust:
+        files = adjust(files)
     say = out or (lambda *_: None)
     if unknown:
         say(f'Skipped (no matching kind): {", ".join(unknown)}')

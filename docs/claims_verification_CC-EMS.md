@@ -1,6 +1,6 @@
 # CC-EMS: check of public claims (29 December 2026)
 
-Checked on branch `fix/phase1-tests-and-shared-ids`, then updated the same day after fixes to risk scores and the AI switch. **The fixes are not yet committed or deployed: the live demo still has the old behaviour.** PASS means the code exists and a test proves it. PARTIAL means it exists but is incomplete or behaves differently from the claim. MISSING means it is not there.
+Checked on branch `fix/phase1-tests-and-shared-ids`, then updated the same day after fixes to risk scores and the AI switch. **The fixes are merged to `main` and live on the demo (commit `296802b`); a parent is refused on the risk endpoints there.** PASS means the code exists and a test proves it. PARTIAL means it exists but is incomplete or behaves differently from the claim. MISSING means it is not there.
 
 ## Before the Jonathan call
 
@@ -54,7 +54,7 @@ Wording that is true today: "AI drafts for staff are edited by a person before t
 | --- | --- | --- | --- |
 | Many schools on one system | PASS | `services/core/tenants`; `test_tenant_isolation.py` | None |
 | School A cannot read school B | PASS | `test_tenant_isolation.py`, `test_school_isolation_sweep.py` (checks every table with a school link) | None |
-| Role-based access | PASS | `test_role_access.py`, `test_permissions.py`, `test_staff_role.py`, `test_families_get_no_risk_information` | Fixed today. Deploy it. |
+| Role-based access | PASS | `test_role_access.py`, `test_permissions.py`, `test_staff_role.py`, `test_families_get_no_risk_information` | Fixed and deployed. |
 | Audit log of every change and AI action | PARTIAL | `services/core/audit`; `test_audit_chain.py` | Gap 1 |
 | Data deletion and retention | PASS | `services/core/privacy/subject.py` (`erase_student`); `test_retention.py`, `test_privacy.py` | Say what it does: erasing removes the name and personal details but keeps attendance, marks and invoices without a name. Nothing is deleted on a schedule until the school sets the rules. I did not check whether names remain in free text, chat history or backups. |
 
@@ -64,8 +64,8 @@ Wording that is true today: "AI drafts for staff are edited by a person before t
 | --- | --- | --- | --- |
 | Report comments from grades, attendance, behaviour; teacher edits and approves | PASS | `gradebook/api.py` `ai_comment_draft`; `ReportCardView.tsx`; `test_gradebook.py` | There is no "Approve" button: the text is saved when the teacher leaves the box, and families see it after an administrator releases report cards. |
 | Nothing AI-generated reaches families without approval | MISSING | See above | Build or reword |
-| Risk indicators are advice to staff only | PASS | `analytics/model_card.py`; `test_risk_model_card.py`, `test_a_parent_does_not_receive_unreviewed_risk_scores` | Fixed today. Deploy it. |
-| Per-school switch for each AI feature | PASS | `services/ai/quota.py`; `test_ai_master_switch.py`, the switch tests in `test_claims_audit.py` | Fixed today. Deploy it. |
+| Risk indicators are advice to staff only | PASS | `analytics/model_card.py`; `test_risk_model_card.py`, `test_a_parent_does_not_receive_unreviewed_risk_scores` | Fixed and deployed. |
+| Per-school switch for each AI feature | PASS | `services/ai/quota.py`; `test_ai_master_switch.py`, the switch tests in `test_claims_audit.py` | Fixed and deployed. |
 | Dropout-risk flagging | PARTIAL | `ai-ml/predictions/dropout_fee_model.py`; `test_risk_model_card.py` | It reproduces a written scoring rule. It was not learned from students who actually left and has no accuracy figure. Call it "early-warning flags from attendance, marks and behaviour notes". |
 | Fee-default prediction | PARTIAL | Same file | It flags students with 40% or more of billing overdue. That is a rule, not a prediction. Call it "overdue-fee risk flags". |
 | Timetable generation from constraints | PASS | `scheduler.py`; `test_scheduling_rules.py` | It is a rule-based scheduler, so avoid calling it AI, although the button says "AI Timetable Optimizer". |
@@ -129,13 +129,14 @@ Leave out of the demo: risk scores (they are rules, not predictions), "every cha
 
 Run in `backend/` with `DEBUG=1`:
 
-- `python -m pytest tests/test_claims_audit.py --no-cov --nomigrations` (with `USE_SQLITE=true`): 8 passed, 5 failed. The five failures are the gaps above and are meant to stay failing until fixed.
-- `python -m pytest --no-cov -n auto -p no:randomly` (full suite): 1,208 passed, 7 failed, 1 skipped (25 minutes). The 7 are:
-  - 5 gap tests from this check (above).
-  - `test_hr.py::test_balance_counts_working_days_and_new_types`: fails because of today's date. It books leave on next Monday, which is in 2027, while the balance counts this year. A fault in the test, not in the leave feature. About 15 minutes to fix.
-  - `test_ai_security.py::...student_cannot_get_finance_even_when_claiming_admin`: passes when run on its own. It also failed in an earlier full run; I have not found the cause, so check it before relying on the full suite.
+- `python -m pytest tests/test_claims_audit.py --no-cov --nomigrations` (with `USE_SQLITE=true`): 25 passed, 3 expected failures (the audit-log gap).
+- `python -m pytest --no-cov -n auto -p no:randomly` (full suite, after the fixes): 1,225 passed, 2 failed, 1 skipped, 3 expected failures. Both failures were faults in the tests (a date at year end, and a random student age) and are fixed; their two files then passed 42 of 42. The full suite was not run again after that.
 
-Run in `frontend/`:
+Run in `frontend/` (before the fixes, which changed no frontend code):
 
-- `npx vitest run`: 408 passed, 1 failed (a translation completeness check, while the backend suite was running on the same machine). That test file passed when rerun on its own (6 of 6).
+- `npx vitest run`: 408 passed, 1 failed while the backend suite ran on the same machine; that file passed 6 of 6 on its own.
 - `npm run build`: succeeds, with bundling warnings only.
+
+## The demo after a restart
+
+When the server restarted for this deploy, the demo school was empty for about 11 minutes, then loaded again (83 students, 24 staff). Sign in and check the dashboard shows students before any demo.

@@ -13,6 +13,7 @@ from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.utils import timezone
 
 
 # Who signs in to the demo school, by role. A school added next to others (add_demo_school) brings its own logins instead, so the
@@ -64,7 +65,7 @@ class Command(BaseCommand):
         from django.conf import settings
 
         from services.core.tenants.context import use_tenant
-        from services.education.imports import loader
+        from services.education.imports import demo_dates, loader
 
         if name not in self.PACKS:
             raise CommandError(f"Unknown pack '{name}'. Available: {', '.join(self.PACKS)}.")
@@ -84,19 +85,22 @@ class Command(BaseCommand):
         self.school = school
         if reset:
             self._wipe_school(school)
+        today = timezone.localdate()
+        # The US sample is moved to today's date, so attendance and fees are current. The Japanese one keeps its own dates.
+        adjust = (lambda files: demo_dates.shift(files, today)) if name == "us-school" else None
         with use_tenant(school):
             if M("education_students", "Student").objects.exists():
                 self.stdout.write(self.style.WARNING(f"{info['school']} already has students; nothing loaded. Use --reset to start it again."))
                 return
             with transaction.atomic():      # all or nothing: a failure leaves no half-loaded school behind
-                loader.load(path, school, "update", out=self.stdout.write)
+                loader.load(path, school, "update", out=self.stdout.write, adjust=adjust)
                 self._link_pack_logins(M, school)
             if info.get("lesson_plan", True):
                 self._seed_lesson_plan(M)
             from services.education.academics.substitution import refresh_cover
             if info.get("cumulative_records"):
                 self._seed_cumulative_records(M, school, info)
-            cover_day = date(2026, 10, 2) if name == "us-school" else date(2026, 11, 6)
+            cover_day = today if name == "us-school" else date(2026, 11, 6)
             self.stdout.write(f"Cover arranged for {refresh_cover(60, today=cover_day)} approved leave(s).")
         who = self.logins["admin"] + (" with the password you were given" if self.own_logins else " / Admin@123")
         self.stdout.write(self.style.SUCCESS(f"{info['school']} is ready. Log in as {who}."))
@@ -120,8 +124,6 @@ class Command(BaseCommand):
     def _seed_lesson_plan(self, M):
         """One saved lesson plan for the demo teacher, so the Lesson Planner is not empty when a visitor opens it."""
         from datetime import timedelta
-
-        from django.utils import timezone
 
         try:
             Teacher = M("education_academics", "Teacher")

@@ -52,6 +52,9 @@ environment variable: `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` (and `AI_PROVIDER=
 `VITE_` variable. Without a key the assistant, lesson plans and the other AI features answer from templates and say so. Set a small
 monthly cap (`AI_TENANT_MONTHLY_TOKENS`) so a public demo cannot run up a bill.
 
+**Dates:** the US school's attendance, fees and payments are moved to the day it is loaded. They then stay as loaded, so set up
+the nightly reset below to keep "today" and "this month" current.
+
 **Reset the demo every night** so visitors cannot break it:
 1. Render > Environment: add `DEMO_RESET_TOKEN` = a long random string (keep `APP_ENV=staging`; remove any `DEMO_RESET`).
 2. GitHub > Settings > Secrets and variables > Actions: add the secret `DEMO_RESET_TOKEN` (same string) and the variable
