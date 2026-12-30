@@ -226,7 +226,7 @@ def _help_text(role):
                 "'Student strength in each class'", "'Staff & payroll overview'", "'Exam schedule'"]
     else:
         tips = ["'My attendance'", "'My fees & dues'", "'My exams'", "'My timetable'", "'My notifications'"]
-    return "Hi! I'm CodeCortex, your ERP AI assistant. Try:\n" + "\n".join(f"• {t}" for t in tips)
+    return "Hi! I'm EMSwiz, your ERP AI assistant. Try:\n" + "\n".join(f"• {t}" for t in tips)
 
 
 def _match_any(text: str, patterns: list[str]) -> bool:

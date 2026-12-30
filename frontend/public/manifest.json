@@ -1,6 +1,6 @@
 {
-  "name": "CC-EMS School Portal",
-  "short_name": "CC-EMS",
+  "name": "EMSwiz School Portal",
+  "short_name": "EMSwiz",
   "description": "School updates, attendance, fees, forms and messages in one place.",
   "start_url": "/",
   "scope": "/",

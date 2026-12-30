@@ -121,10 +121,10 @@ export default function AuthShell({ children, wide = false }: { children: ReactN
             <GraduationCap className="w-6 h-6" />
           </span>
           <div className="leading-tight">
-            <p className="text-lg font-bold">Code Cortex</p>
+            <p className="text-lg font-bold">EMSwiz</p>
             <p className="text-xs text-white/70">{t('brand.product')}</p>
           </div>
-          <span className="ms-auto rounded-full bg-white/15 ring-1 ring-white/25 px-3 py-1 text-xs font-bold tracking-wider">CC-EMS</span>
+          <span className="ms-auto rounded-full bg-white/15 ring-1 ring-white/25 px-3 py-1 text-xs font-bold tracking-wider">by Code Cortex</span>
         </div>
 
         <div className="relative max-w-lg space-y-7">
@@ -173,7 +173,7 @@ export default function AuthShell({ children, wide = false }: { children: ReactN
               <GraduationCap className="w-5 h-5" />
             </span>
             <div className="leading-tight">
-              <p className="font-bold text-slate-900">Code Cortex <span className="ms-1 text-xs font-semibold text-slate-400">CC-EMS</span></p>
+              <p className="font-bold text-slate-900">EMSwiz <span className="ms-1 text-xs font-semibold text-slate-400">by Code Cortex</span></p>
               <p className="text-xs text-slate-500">{t('brand.product')}</p>
             </div>
           </div>

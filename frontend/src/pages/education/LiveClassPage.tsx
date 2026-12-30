@@ -279,7 +279,7 @@ export default function LiveClassPage() {
             </div>
             <div className="z-10 text-right opacity-90">
               <span className="px-3 py-1 rounded-full bg-white/20 text-[10px] font-black uppercase tracking-wider">
-                ● Code Cortex live class
+                ● EMSwiz live class
               </span>
             </div>
             <div className="absolute right-0 bottom-0 top-0 w-1/2 bg-white/5 skew-x-12 transform origin-bottom-right"></div>

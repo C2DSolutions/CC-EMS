@@ -77,7 +77,7 @@ export default function LoginFrame({ children, console: consoleLabel }: { childr
             <div className="hidden items-center gap-3 rounded-full bg-white px-3 py-2 shadow-[0_6px_20px_-10px_rgba(15,81,67,.5)] dark:bg-slate-800 sm:flex">
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--app-accent)] text-white"><ShieldCheck className="h-5 w-5" /></span>
               <div className="leading-tight">
-                <p className="text-[15px] font-semibold text-slate-900 dark:text-white">CC-EMS</p>
+                <p className="text-[15px] font-semibold text-slate-900 dark:text-white">EMSwiz</p>
                 <p className={`${MONO} text-[10px] uppercase tracking-[0.3em] text-slate-500`}>{consoleLabel}</p>
               </div>
               <span className="mr-1 h-3 w-3 rounded-full bg-emerald-500 ring-4 ring-emerald-200/70" />
@@ -96,7 +96,7 @@ export default function LoginFrame({ children, console: consoleLabel }: { childr
               {t('auth.headC', { defaultValue: 'in one place.' })}
             </h1>
             <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-slate-600 dark:text-slate-300">
-              {t('auth.lead', { defaultValue: 'Sign in to see your classes, approvals and people in one calm workspace. Welcome to Code Cortex.' })}
+              {t('auth.lead', { defaultValue: 'Sign in to see your classes, approvals and people in one calm workspace. Welcome to EMSwiz.' })}
             </p>
             <div className="mt-8 max-w-xl rounded-[26px] bg-white/70 p-6 shadow-[0_20px_60px_-30px_rgba(15,81,67,.35)] backdrop-blur dark:bg-slate-900/70">
               <p className={`${SERIF} border-b border-slate-200 pb-3 text-xl text-slate-900 dark:border-slate-700 dark:text-white`}>{t('auth.whatYouGet', { defaultValue: 'What you get' })}</p>

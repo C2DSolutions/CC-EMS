@@ -35,7 +35,7 @@ from .specs import KINDS, norm
 
 PACK_VERSION = 1
 MAX_UNZIPPED = 150 * 1024 * 1024
-README = """CC-EMS school data pack (version {version})
+README = """EMSwiz school data pack (version {version})
 
 One CSV file per kind of record. Fill in the files you need and upload the whole zip (or one file at a time) under
 Settings > Import data. Files load in this order, so a file can refer to records in the files before it:
