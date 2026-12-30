@@ -1,7 +1,7 @@
-# CC-EMS: School & Campus ERP
+# EMSwiz: School & Campus ERP
 
 **Status:** Completed · **Type:** Multi-tenant school ERP (also called ERP V2)
-**Stack:** Django + DRF, JWT, Celery, Redis, SQLite/PostgreSQL; React 18 + TypeScript + Vite + Tailwind; AI/ML utilities; Docker, Render, Vercel
+**Stack:** Django + DRF, JWT, Celery, Redis, SQLite/PostgreSQL; React 18 + TypeScript + Vite + Tailwind; AI/ML utilities; Docker, Cloudflare Pages and R2, Render, Vercel
 
 ## What it is
 Manages the full student lifecycle for schools and campuses, with separate portals for each role.
@@ -25,8 +25,13 @@ Manages the full student lifecycle for schools and campuses, with separate porta
 - **Sample school and IDs:** Maple Grove Academy (83 students) loaded through the same importer a school uses; student and staff IDs carry a per-school prefix so they cannot be confused across schools; a second admin login for the approval demo
 - **API:** versioned REST API with OpenAPI/Swagger/Redoc docs
 
+## Security and operations
+- **Private files:** uploads and reports open only through signed links that expire; each stored file belongs to one school
+- **Production setup:** automatic HTTPS, database and cache kept off the public network, health checks, capped logs, optional error tracking without personal data
+- **Backups:** nightly, encrypted, copied off the server and read back, with a restore check that leaves the live database alone
+
 ## Client handover material
 Technical summary, known issues, transferred assets, dependency schedule, training plan, acceptance, handover checklist and IP assignment templates, plus a disaster recovery plan, key rotation guide, tenant isolation test summary and user manual.
 
 ## Docs
-`README.md`, `docs/PROJECT_OVERVIEW.md`, `docs/USER_MANUAL.md`, `docs/CLIENT_READINESS.md`, `docs/CASE_STUDY_CC-EMS.md`, `docs/AI_GOVERNANCE.md`, `docs/AI_GOVERNANCE_DEMO.md`, `docs/AI_GOVERNANCE_GAPS.md`, `docs/US_STANDARDS_GAP.md`
+`README.md`, `docs/PROJECT_OVERVIEW.md`, `docs/USER_MANUAL.md`, `docs/CLIENT_READINESS.md`, `docs/CASE_STUDY_CC-EMS.md`, `docs/AI_GOVERNANCE.md`, `docs/AI_GOVERNANCE_DEMO.md`, `docs/AI_GOVERNANCE_GAPS.md`, `deploy/production/DEPLOY.md`, `docs/US_STANDARDS_GAP.md`

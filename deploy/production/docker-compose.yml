@@ -1,0 +1,169 @@
+# CC-EMS production backend for one VPS. The web app is hosted separately (Cloudflare Pages).
+# Run from the repository root:
+#   docker compose -f deploy/production/docker-compose.yml --env-file deploy/production/.env up -d --build
+# Only the proxy is reachable from the internet; PostgreSQL, Redis and Django stay on the private network.
+
+name: ccems
+
+# Docker keeps at most 5 files of 10 MB per service, so logs cannot fill the disk.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-backend: &backend
+  build: ../../backend
+  image: ccems-backend
+  restart: unless-stopped
+  logging: *logging
+  env_file: ${ENV_FILE:-.env}
+  environment: &backend-env
+    DEBUG: "False"
+    APP_ENV: production
+    ALLOWED_HOSTS: "${API_DOMAIN:?set API_DOMAIN in .env},localhost,127.0.0.1"
+    FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:?set FRONTEND_ORIGINS in .env}
+    PUBLIC_API_URL: https://${API_DOMAIN}
+    SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+    DATABASE_URL: ""
+    DB_HOST: db
+    DB_PORT: "5432"
+    DB_NAME: ${DB_NAME:-erp_db}
+    DB_USER: ${DB_USER:-erp}
+    DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    REDIS_URL: redis://redis:6379/0
+    CACHE_URL: redis://redis:6379/1
+    CHANNEL_REDIS_URL: redis://redis:6379/2
+    CELERY_BROKER_URL: redis://redis:6379/0
+    CELERY_RESULT_BACKEND: redis://redis:6379/0
+    TRUSTED_PROXIES: "1"
+
+services:
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    environment:
+      API_DOMAIN: ${API_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - static:/srv/staticfiles:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+    healthcheck:
+      test: ["CMD", "caddy", "validate", "--config", "/etc/caddy/Caddyfile"]
+      interval: 60s
+      timeout: 10s
+
+  backend:
+    <<: *backend
+    volumes:
+      - media:/app/media
+      - static:/app/staticfiles
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/v1/health/"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 900s
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    <<: *backend
+    command: celery -A erp_core.celery worker -l info --concurrency=2
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A erp_core.celery inspect ping -d celery@$$HOSTNAME"]
+      interval: 60s
+      timeout: 30s
+      retries: 3
+      start_period: 60s
+    environment:
+      <<: *backend-env
+      SKIP_DB_SETUP: "1"
+    volumes:
+      - media:/app/media
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  beat:
+    <<: *backend
+    command: celery -A erp_core.celery beat -l info --schedule /tmp/celerybeat-schedule
+    environment:
+      <<: *backend-env
+      SKIP_DB_SETUP: "1"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: ${DB_NAME:-erp_db}
+      POSTGRES_USER: ${DB_USER:-erp}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-erp} -d ${DB_NAME:-erp_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging: *logging
+    command: redis-server --appendonly yes
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backup:
+    build: ./backup
+    image: ccems-backup
+    restart: unless-stopped
+    logging: *logging
+    env_file: ${ENV_FILE:-.env}
+    environment:
+      DB_HOST: db
+      DB_NAME: ${DB_NAME:-erp_db}
+      DB_USER: ${DB_USER:-erp}
+    volumes:
+      - media:/media-data:ro
+      - backup_state:/state
+      - backup_local:/backup-local
+    healthcheck:
+      # Unhealthy when no backup has succeeded for 26 hours.
+      test: ["CMD-SHELL", "test -n \"$$(find /state/last_success -mmin -1560)\""]
+      interval: 10m
+      timeout: 10s
+      start_period: 5m
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  backup_state:
+  backup_local:
+  pgdata:
+  redisdata:
+  media:
+  static:
+  caddy_data:
+  caddy_config:

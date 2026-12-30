@@ -37,6 +37,7 @@ google-auth>=2.30
 segno>=1.6  # QR codes on library labels (pure Python)
 openpyxl>=3.1,<4  # reading Excel files for data import
 reportlab>=4.0  # PDF exports: invoices and finance reports
+sentry-sdk>=2.53  # error reports, off unless SENTRY_DSN is set
 
 # Minimum versions with security fixes for packages the ones above pull in
 twisted>=26.10.0

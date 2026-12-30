@@ -627,4 +627,11 @@ AI_TENANT_MONTHLY_TOKENS = int(os.environ.get("AI_TENANT_MONTHLY_TOKENS", "0"))
 TIMESTAMP_AUTHORITY_URL = os.environ.get("TIMESTAMP_AUTHORITY_URL", "").strip()
 AI_SHARE_CONTACT_INFO = os.environ.get("AI_SHARE_CONTACT_INFO", "False").lower() in ("1", "true", "yes")
 
+# Error reports, only when SENTRY_DSN is set. No request bodies, local variables or user details are sent: they could hold
+# student data.
+SENTRY_DSN = os.environ.get('SENTRY_DSN', '').strip()
+if SENTRY_DSN:
+    import sentry_sdk
 
+    sentry_sdk.init(dsn=SENTRY_DSN, environment=APP_ENV, send_default_pii=False, include_local_variables=False,
+                    max_request_body_size='never', traces_sample_rate=0)

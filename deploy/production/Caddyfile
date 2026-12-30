@@ -1,0 +1,18 @@
+# HTTPS certificates are obtained and renewed automatically once API_DOMAIN points to this server.
+{$API_DOMAIN} {
+	encode gzip
+
+	# Django admin and API docs assets
+	handle_path /static/* {
+		root * /srv/staticfiles
+		file_server
+	}
+
+	# API, WebSockets and signed uploaded files
+	handle {
+		request_body {
+			max_size 20MB
+		}
+		reverse_proxy backend:8000
+	}
+}

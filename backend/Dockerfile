@@ -18,7 +18,8 @@ RUN pip install --upgrade pip \
 
 COPY . .
 
-RUN chmod +x /app/docker-entrypoint.sh
+# Line endings: a checkout on Windows gives the script CRLF, which Linux cannot run.
+RUN sed -i 's/\r$//' /app/docker-entrypoint.sh && chmod +x /app/docker-entrypoint.sh
 
 EXPOSE 8000
 
