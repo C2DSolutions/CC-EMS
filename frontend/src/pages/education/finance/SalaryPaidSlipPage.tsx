@@ -1,3 +1,4 @@
+import { useSchoolInfo } from '@/hooks/useSchoolInfo';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -21,6 +22,7 @@ interface SalaryPayment {
 }
 
 export default function SalaryPaidSlipPage() {
+  const school = useSchoolInfo();
   const navigate = useNavigate();
   const [teachers, setTeachers] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -158,9 +160,9 @@ export default function SalaryPaidSlipPage() {
             <div className="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center text-white text-xl mx-auto font-black shadow-sm">
               🎓
             </div>
-            <h2 className="text-2xl font-black tracking-wide text-slate-850">Code Cortex</h2>
-            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">"YOUR SCHOOL SOFTWARE"</p>
-            <p className="text-[9px] font-bold text-slate-400">+923460004443 | www.codecortex.com | info@codecortex.com</p>
+            <h2 className="text-2xl font-black tracking-wide text-slate-850">{school.name}</h2>
+            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{school.motto}</p>
+            <p className="text-[9px] font-bold text-slate-400">{school.contact}</p>
             <h3 className="text-sm font-black text-rose-600 uppercase tracking-widest pt-2">Salary Slip</h3>
           </div>
 
@@ -222,12 +224,12 @@ export default function SalaryPaidSlipPage() {
           {/* Signatures */}
           <div className="grid grid-cols-2 pt-16 text-[9px] font-bold text-slate-500">
             <div className="space-y-12">
-              <p>Prepared By: <strong className="text-slate-800">Code Cortex</strong></p>
+              <p>Prepared By: <strong className="text-slate-800">{school.name}</strong></p>
               <p>Checked By: ___________________________</p>
             </div>
             <div className="text-right pt-20">
               <p>Accounts Department Signature</p>
-              <p className="text-[8px] text-slate-400 uppercase tracking-widest mt-1">Code Cortex</p>
+              <p className="text-[8px] text-slate-400 uppercase tracking-widest mt-1">{school.name}</p>
             </div>
           </div>
         </div>

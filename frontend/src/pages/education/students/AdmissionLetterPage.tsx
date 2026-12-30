@@ -479,9 +479,9 @@ export default function AdmissionLetterPage() {
                   <GraduationCap className="w-8 h-8 text-purple-700" />
                   <span className="text-2xl font-bold text-purple-700">{instituteProfile?.name || 'Institute Name'}</span>
                 </div>
-                <p className="text-[10px] font-medium text-slate-500 tracking-widest">"{instituteProfile?.targetLine || 'YOUR SCHOOL SOFTWARE'}"</p>
+                <p className="text-[10px] font-medium text-slate-500 tracking-widest">"{instituteProfile?.targetLine || ''}"</p>
                 <p className="text-[10px] text-slate-400 mt-1">
-                  {instituteProfile?.phone || '+92 300 1234567'} | {instituteProfile?.website || 'www.my-school.com'} | {instituteProfile?.email || 'info@my-school.com'}
+                  {instituteProfile?.phone || ''} | {instituteProfile?.website || ''} | {instituteProfile?.email || ''}
                 </p>
                 <h1 className="text-2xl font-black text-purple-700 mt-3 tracking-wide">ADMISSION LETTER</h1>
               </div>

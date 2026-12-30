@@ -1,3 +1,4 @@
+import { useSchoolInfo, escapeHtml } from '@/hooks/useSchoolInfo';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Award, ArrowLeft, Loader2, Printer } from 'lucide-react';
@@ -17,6 +18,7 @@ type Cert = {
 };
 
 export default function StudentCertificatesPage() {
+  const school = useSchoolInfo();
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<Cert[]>([]);
@@ -205,7 +207,7 @@ export default function StudentCertificatesPage() {
             <div class="border-inner">
               <div class="sub-title">Certificate of Excellence</div>
               <div class="title">${cert.template}</div>
-              <div class="logo">Code Cortex Software Academy</div>
+              <div class="logo">${escapeHtml(school.name)}</div>
               <div class="description">${textDesc}</div>
               <div class="footer-row">
                 <div class="seal-box">Official Seal</div>

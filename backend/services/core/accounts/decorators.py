@@ -23,7 +23,14 @@ def get_user_role(user):
 
     # A school's own administrator (e.g. whoever signed the school up).
     TenantMembership = apps.get_model('core_tenants', 'TenantMembership')
-    if TenantMembership.objects.filter(user=user, role='admin', is_active=True).exists():
+    # Only in the school being worked in: being an administrator of one school gives nothing in another.
+    from services.core.tenants.context import get_current_tenant
+
+    memberships = TenantMembership.objects.filter(user=user, is_active=True)
+    school = get_current_tenant()
+    if school is not None:
+        memberships = memberships.filter(school=school)
+    if memberships.filter(role='admin').exists():
         return 'admin'
 
     if hasattr(user, 'profile') and getattr(user.profile, 'role', None):
@@ -57,7 +64,7 @@ def get_user_role(user):
 
     # School staff who are not teachers (office helpers, bus crew, cafeteria cashiers, accountants): their only
     # link to the school is a staff membership. Without this they could not sign in at all.
-    if TenantMembership.objects.filter(user=user, role__in=('staff', 'accountant'), is_active=True).exists():
+    if memberships.filter(role__in=('staff', 'accountant')).exists():
         return 'staff'
 
     return None

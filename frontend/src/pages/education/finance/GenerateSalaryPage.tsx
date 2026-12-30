@@ -1,3 +1,4 @@
+import { useSchoolInfo } from '@/hooks/useSchoolInfo';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -818,6 +819,7 @@ export default function GenerateSalaryPage() {
 
 // Salary Slip Component
 function SalarySlipCard({ salary, banks }: { salary: Salary; banks: any[] }) {
+  const school = useSchoolInfo();
   const bankObj = banks.find((b: any) => b.name === salary.bank_name) || {
     name: salary.bank_name || 'HBL',
     accountNumber: '343546535356565',
@@ -829,7 +831,7 @@ function SalarySlipCard({ salary, banks }: { salary: Salary; banks: any[] }) {
       {/* Header */}
       <div className="text-center border-b border-slate-100 pb-4">
         <h2 className="text-xl font-black text-slate-800">Salary Slip</h2>
-        <p className="text-[10px] text-slate-400 font-bold">Code Cortex - Employee Salary Statement</p>
+        <p className="text-[10px] text-slate-400 font-bold">{school.name} - Employee Salary Statement</p>
       </div>
 
       {/* Employee Details */}
