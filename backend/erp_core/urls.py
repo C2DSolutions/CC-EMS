@@ -12,6 +12,7 @@ from api.schema import (
     V2SchemaView,
     V2SwaggerView,
 )
+from services.core.storage.signed_media import serve_media
 
 urlpatterns = [
     # Direct management & audit aliases
@@ -39,3 +40,6 @@ urlpatterns = [
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
+else:
+    # Uploaded files, only with a signed link.
+    urlpatterns += [path('media/<path:path>', serve_media, name='signed-media')]

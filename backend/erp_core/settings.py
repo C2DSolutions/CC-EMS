@@ -450,7 +450,8 @@ if USE_S3_STORAGE:
 else:
     STORAGES = {
         'default': {
-            'BACKEND': 'django.core.files.storage.FileSystemStorage',
+            # Links are signed and expire; see services/core/storage/signed_media.py.
+            'BACKEND': 'services.core.storage.signed_media.SignedFileSystemStorage',
             'OPTIONS': {'location': MEDIA_ROOT, 'base_url': MEDIA_URL},
         },
         'staticfiles': {
