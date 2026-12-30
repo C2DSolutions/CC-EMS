@@ -12,6 +12,8 @@ from django.conf import settings
 from django.core.files.base import ContentFile
 from django.utils import timezone
 
+from services.core.tenants.context import get_current_tenant
+
 from .backends import get_storage_for_bucket
 from .models import StoredFile
 from .utils import (
@@ -48,6 +50,7 @@ class StorageService:
         related_model: str = '',
         related_id=None,
         run_virus_scan: bool = True,
+        tenant=None,
     ) -> StoredFile:
         validated = validate_upload(file_obj, filename, declared_content_type=content_type)
         if run_virus_scan and not scan_file_for_virus(file_obj, filename=filename):
@@ -58,10 +61,12 @@ class StorageService:
         saved_name = self.storage.save(storage_key, ContentFile(file_obj.read()))
         tenant_code = storage_key.split('/')[1] if storage_key.startswith('tenant/') else 'default'
 
+        school = tenant or get_current_tenant()
         record, _ = StoredFile.objects.update_or_create(
             storage_key=saved_name,
             defaults={
                 'tenant_code': tenant_code,
+                **({'tenant': school} if school else {}),
                 'bucket_type': self.bucket_type,
                 'original_name': validated.name,
                 'content_type': validated.content_type,
@@ -96,6 +101,7 @@ class StorageService:
             related_model='education_students.Student',
             related_id=student.id,
             run_virus_scan=False,
+            tenant=student.tenant,
         )
         thumb_record = self.upload(
             thumb_buf,
@@ -106,6 +112,7 @@ class StorageService:
             related_model='education_students.Student',
             related_id=student.id,
             run_virus_scan=False,
+            tenant=student.tenant,
         )
         return profile_record, thumb_record
 

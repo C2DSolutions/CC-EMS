@@ -158,6 +158,7 @@ DIRECT = [
     'employee.Timesheet',
     'employee.EmployeeDocument',
     'ai.AIActionRequest',
+    'core_storage.StoredFile',
 ]
 
 # Models without their own column: path to the school through a required parent.

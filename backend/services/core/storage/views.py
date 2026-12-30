@@ -7,12 +7,15 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from services.core.accounts.decorators import ensure_student_access
+from services.core.tenants.context import NO_TENANT, get_current_tenant, tenant_state
 from services.education.students.models import Student
 
 from .models import StoredFile
 from .permissions import can_access_file, log_file_download
 from .storage import StorageService, get_media_service
 from .utils import resolve_tenant_code
+
+UPLOAD_BUCKETS = ('media', 'reports')
 
 
 @api_view(['POST'])
@@ -28,9 +31,16 @@ def upload_file(request):
         if not upload:
             return Response({'error': 'No file provided'}, status=status.HTTP_400_BAD_REQUEST)
 
+        if tenant_state() is NO_TENANT:     # refused before anything is written to storage
+            return Response({'error': 'Your account is not linked to a school.'}, status=status.HTTP_403_FORBIDDEN)
+
         purpose = request.data.get('purpose', 'generic')
         bucket_type = request.data.get('bucket_type', 'media')
-        tenant_code = request.data.get('tenant_code') or resolve_tenant_code(user=request.user)
+        if bucket_type not in UPLOAD_BUCKETS:
+            return Response({'error': 'bucket_type must be media or reports'}, status=status.HTTP_400_BAD_REQUEST)
+        # The school comes from the signed-in person, never from the request.
+        school = get_current_tenant()
+        tenant_code = resolve_tenant_code(tenant=school) if school else resolve_tenant_code(user=request.user)
 
         # Handle student profile upload
         if purpose == 'student_profile':
@@ -38,7 +48,9 @@ def upload_file(request):
             if not student_id:
                 return Response({'error': 'student_id required'}, status=status.HTTP_400_BAD_REQUEST)
             
-            student = get_object_or_404(Student, pk=student_id)
+            student = Student.objects.filter(pk=student_id).first()
+            if student is None:
+                return Response({'error': 'Student not found'}, status=status.HTTP_404_NOT_FOUND)
             allowed = ensure_student_access(request.user, student)
             if not allowed:
                 return Response(
@@ -86,8 +98,8 @@ def upload_file(request):
     except Exception as exc:
         import logging
         logger = logging.getLogger(__name__)
-        logger.exception(f"Upload error: {str(exc)}")
-        return Response({'error': 'Upload failed: ' + str(exc)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        logger.exception('Upload error: %s', exc)
+        return Response({'error': 'Upload failed. Please try again.'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 def _downloadable(user, stored) -> bool:

@@ -13,6 +13,9 @@ class StoredFile(models.Model):
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    # The school the file belongs to; reads and writes are limited to it (tenants/registry.py). Only the platform owner sees a
+    # file with no school.
+    tenant = models.ForeignKey('core_tenants.School', null=True, blank=True, on_delete=models.CASCADE, related_name='stored_files')
     tenant_code = models.CharField(max_length=100, db_index=True)
     storage_key = models.CharField(max_length=512, unique=True)
     bucket_type = models.CharField(max_length=20, choices=BUCKET_CHOICES, default='media')
