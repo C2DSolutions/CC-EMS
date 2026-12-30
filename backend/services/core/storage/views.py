@@ -90,12 +90,16 @@ def upload_file(request):
         return Response({'error': 'Upload failed: ' + str(exc)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+def _downloadable(user, stored) -> bool:
+    return stored.bucket_type != 'backups' and can_access_file(user, stored)
+
+
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def signed_download_url(request, file_id):
     """Return expiring signed URL for a StoredFile (default 1 hour)."""
     stored = get_object_or_404(StoredFile, pk=file_id)
-    if not can_access_file(request.user, stored):
+    if not _downloadable(request.user, stored):
         return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
 
     service = StorageService(bucket_type=stored.bucket_type)
@@ -111,17 +115,17 @@ def signed_download_url(request, file_id):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def signed_download_by_key(request):
-    """GET ?storage_key=...&bucket_type=media"""
+    """GET ?storage_key=... : a link to a file the person may open.
+
+    Only files with a StoredFile record are served, so who may open them can be checked. The storage area comes from that
+    record, never from the request, and backups are never handed out here.
+    """
     storage_key = request.query_params.get('storage_key')
     if not storage_key:
         return Response({'error': 'storage_key required'}, status=400)
     stored = StoredFile.objects.filter(storage_key=storage_key).first()
-    if stored and not can_access_file(request.user, stored):
-        return Response({'error': 'Permission denied'}, status=403)
-    bucket = request.query_params.get('bucket_type', stored.bucket_type if stored else 'media')
-    service = StorageService(bucket_type=bucket)
-    url = service.get_signed_download_url(storage_key)
-    if stored:
-        log_file_download(request, stored)
+    if stored is None or not _downloadable(request.user, stored):
+        return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
+    url = StorageService(bucket_type=stored.bucket_type).get_signed_download_url(stored.storage_key)
+    log_file_download(request, stored)
     return Response({'url': url})
-
