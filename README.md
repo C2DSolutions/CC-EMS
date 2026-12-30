@@ -1,4 +1,6 @@
-# CC-EMS — Code Cortex Education Management System
+# EMSwiz: School Management System by Code Cortex
+
+EMSwiz was previously called CC-EMS; some file names and documents still use that name.
 
 A full-stack, multi-tenant school/ERP management platform with a **React + TypeScript (Vite/Tailwind)** frontend and a **Django REST (Python)** backend featuring role-based portals, real-time WebSockets, finance & payroll, and AI/ML-powered analytics.
 
@@ -557,7 +559,16 @@ The working ledger, with the owner's decisions, is [docs/AI_GOVERNANCE_GAPS.md](
 
 The backend (Django + PostgreSQL + Redis + Celery + WebSockets) cannot run on static-only hosts. Use one of the prepared options:
 
-### Recommended — Vercel (frontend) + Oracle Cloud Free ARM (backend)
+### Production (EMSwiz)
+
+- **Web app:** Cloudflare Pages at `app.emswiz.com`, rebuilt on every push to `main`.
+- **API:** one Linux server running [deploy/production/](deploy/production/): HTTPS proxy, Django, Celery worker and scheduler, PostgreSQL, Redis and nightly encrypted backups to Cloudflare R2. The server for `api.emswiz.com` is not set up yet.
+- **Uploaded files** are private and open only through signed links that expire.
+- **Error tracking** is off unless `SENTRY_DSN` is set.
+
+Steps: **[deploy/production/DEPLOY.md](deploy/production/DEPLOY.md)**
+
+### Alternative — Vercel (frontend) + Oracle Cloud Free ARM (backend)
 
 Fully free, always-on, no expiry:
 
@@ -566,10 +577,10 @@ Fully free, always-on, no expiry:
 
 Step-by-step instructions: **[deploy/oracle-setup.md](deploy/oracle-setup.md)**
 
-### Option A — Self-hosted with Docker (full stack, recommended)
+### Option A — Self-hosted with Docker (full stack)
 
 ```bash
-cp .env.example .env   # set SECRET_KEY and DB_PASSWORD
+cp .env.example .env   # set SECRET_KEY, DB_PASSWORD and FRONTEND_ORIGINS
 docker compose up -d --build
 ```
 
