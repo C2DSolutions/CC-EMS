@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useSchoolInfo } from '@/hooks/useSchoolInfo';
+import { useState, useEffect } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -18,6 +19,7 @@ interface SentMessageLog {
 }
 
 export default function CommunicationPage() {
+  const school = useSchoolInfo();
   const { role, user } = useAuth();
   const isStudent = role === 'student';
   const location = useLocation();
@@ -120,7 +122,8 @@ export default function CommunicationPage() {
   // SMS states (placeholder compose — no dedicated SMS backend endpoint wired yet)
   const [smsPhone, setSmsPhone] = useState('923001234567');
   const [smsMsg, setSmsMsg] = useState('');
-  const [brandName, setBrandName] = useState('Code Cortex');
+  const [brandName, setBrandName] = useState('');
+  useEffect(() => { if (school.name !== 'School') setBrandName((v) => v || school.name); }, [school.name]);
   const [smsLogs, setSmsLogs] = useState<SentMessageLog[]>([]);
 
   const handleSendSms = (channel: string) => {
@@ -382,7 +385,7 @@ export default function CommunicationPage() {
           {branded && (
             <div>
               <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">Sender / Brand Name</label>
-              <Input placeholder="Code Cortex" value={brandName} onChange={(e) => setBrandName(e.target.value)} />
+              <Input placeholder={school.name} value={brandName} onChange={(e) => setBrandName(e.target.value)} />
             </div>
           )}
           <div>

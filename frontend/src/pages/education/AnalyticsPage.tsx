@@ -1,3 +1,4 @@
+import { useSchoolInfo } from '@/hooks/useSchoolInfo';
 import { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -60,6 +61,7 @@ interface AiInsight {
 }
 
 export default function AnalyticsPage() {
+  const school = useSchoolInfo();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { role, user } = useAuth();
@@ -460,9 +462,9 @@ setTeacherPerformance(rawTeachers);
             <div className="mx-auto w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white font-black text-lg shadow-sm">
               eS
             </div>
-            <h3 className="text-base font-black text-slate-800 tracking-wide">Code Cortex Software Academy</h3>
+            <h3 className="text-base font-black text-slate-800 tracking-wide">{school.name}</h3>
             <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">
-              +923480204447 | www.Code Cortex.com | info@Code Cortex.com
+              {school.contact}
             </p>
             <span className="absolute right-0 top-0 text-[10px] font-black text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md uppercase">
               Student Report Card
@@ -719,8 +721,8 @@ setTeacherPerformance(rawTeachers);
         const ageStr = isNaN(age) || age <= 0 ? '13 Years' : `${age} Years`;
 
         const row = effectiveReportType === 'students-info'
-          ? [idx + 1, s.student_id, s.full_name, s.father_name || 'Ahmed', s.class_name, '0%', s.admission_date, s.date_of_birth, ageStr, s.gender, 'Islam', 'Active']
-          : [idx + 1, s.student_id, s.full_name, s.class_name, s.father_name || 'Ahmed', '42201-1234567-1', 'Masters', '+923001234567', 'Fatima Bibi', '42201-7654321-2', '+923007654321'];
+          ? [idx + 1, s.student_id, s.full_name, s.father_name || '', s.class_name, '', s.admission_date, s.date_of_birth, ageStr, s.gender, '', 'Active']
+          : [idx + 1, s.student_id, s.full_name, s.class_name, s.father_name || '', '', '', '', '', '', ''];
         text += row.join('\t') + '\n';
       });
 
@@ -745,8 +747,8 @@ setTeacherPerformance(rawTeachers);
         const ageStr = isNaN(age) || age <= 0 ? '13' : `${age}`;
 
         const row = effectiveReportType === 'students-info'
-          ? [idx + 1, s.student_id, s.full_name, s.father_name || 'Ahmed', s.class_name, '0%', s.admission_date, s.date_of_birth, ageStr, s.gender, 'Islam', 'Active']
-          : [idx + 1, s.student_id, s.full_name, s.class_name, s.father_name || 'Ahmed', '42201-1234567-1', 'Masters', '+923001234567', 'Fatima Bibi', '42201-7654321-2', '+923007654321'];
+          ? [idx + 1, s.student_id, s.full_name, s.father_name || '', s.class_name, '', s.admission_date, s.date_of_birth, ageStr, s.gender, '', 'Active']
+          : [idx + 1, s.student_id, s.full_name, s.class_name, s.father_name || '', '', '', '', '', '', ''];
         csvContent += row.map(v => `"${v}"`).join(',') + '\n';
       });
 
@@ -1035,7 +1037,7 @@ setTeacherPerformance(rawTeachers);
                               <td className="px-3 py-3 text-slate-500">{s.student_id}</td>
                               <td className="px-3 py-3 font-bold text-slate-850">{s.full_name}</td>
                               <td className="px-3 py-3 text-slate-500">{s.class_name}</td>
-                              <td className="px-3 py-3 font-bold text-slate-800">{s.father_name || 'azhar'}</td>
+                              <td className="px-3 py-3 font-bold text-slate-800">{s.father_name || '—'}</td>
                               <td className="px-3 py-3 text-slate-450">42201-1234567-1</td>
                               <td className="px-3 py-3 text-slate-500">Primary</td>
                               <td className="px-3 py-3 text-slate-500">+923001234567</td>

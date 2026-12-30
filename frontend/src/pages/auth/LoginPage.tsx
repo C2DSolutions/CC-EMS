@@ -37,12 +37,12 @@ const SHOW_DEMO_LOGINS = import.meta.env.VITE_DEMO_LOGINS === 'true';
 // Demo school on the sign-in page (demo sites only): click an account to fill the form.
 type DemoLogin = { label: string; email: string; password: string; role: LoginRole };
 export interface DemoSchool { key: 'us'; label: string; name: string; language: string; logins: DemoLogin[] }
-const US_LOGINS: DemoLogin[] = [
+const US_LOGINS: DemoLogin[] = import.meta.env.VITE_DEMO_LOGINS === 'true' ? [
   { label: 'Admin', email: 'admin@code.com', password: 'Admin@123', role: 'admin' },
   { label: 'Teacher', email: 'teacher@code.com', password: 'Teacher@123', role: 'employee' },
   { label: 'Parent', email: 'parent@code.com', password: 'Parent@123', role: 'student' },
   { label: 'Student', email: 'student@code.com', password: 'Student@123', role: 'student' },
-];
+] : [];
 const US_SCHOOL: DemoSchool = { key: 'us', label: 'USA school', name: 'Maple Grove Academy', language: 'en', logins: US_LOGINS };
 export const DEMO_SCHOOLS: DemoSchool[] = [US_SCHOOL];
 

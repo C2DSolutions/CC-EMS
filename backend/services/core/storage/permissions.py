@@ -10,6 +10,7 @@ from services.core.accounts.decorators import (
     get_user_role,
     is_admin,
 )
+from services.core.tenants.context import get_current_tenant
 
 
 def can_access_file(user, stored_file) -> bool:
@@ -24,7 +25,10 @@ def can_access_file(user, stored_file) -> bool:
         return True
 
     role = get_user_role(user)
-    if role in ('admin', 'staff', 'accountant'):
+    # Only administrators and accountants open every file. Other staff and teachers need a reason: their own upload,
+    # or (teachers) a student in their class.
+    if role in ('admin', 'accountant') or user.tenant_memberships.filter(
+            role='accountant', is_active=True, school=get_current_tenant()).exists():
         return True
 
     if stored_file.uploaded_by_id == user.id:
@@ -42,7 +46,7 @@ def can_access_file(user, stored_file) -> bool:
     if stored_file.related_model == 'temp':
         return stored_file.uploaded_by_id == user.id
 
-    return role == 'teacher'
+    return False
 
 
 def _can_access_student_file(user, role: str | None, student_id) -> bool:
@@ -66,7 +70,7 @@ def _can_access_student_file(user, role: str | None, student_id) -> bool:
 
 
 def _can_access_invoice_file(user, role: str | None, invoice_id) -> bool:
-    if role in ('admin', 'accountant', 'staff'):
+    if role in ('admin', 'accountant'):
         return True
     Invoice = apps.get_model('education_finance', 'Invoice')
     try:

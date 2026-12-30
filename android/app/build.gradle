@@ -1,0 +1,38 @@
+plugins { id 'com.android.application' }
+
+// The signing key lives outside the repository. Point EMSWIZ_KEY_DIR at the folder holding emswiz.jks and password.txt.
+def keyDir = new File(System.getenv('EMSWIZ_KEY_DIR') ?: "${System.getProperty('user.home')}/emswiz-android-key")
+
+android {
+    namespace 'com.emswiz.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.emswiz.app'
+        minSdk 23
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    signingConfigs {
+        release {
+            if (new File(keyDir, 'emswiz.jks').exists()) {
+                storeFile new File(keyDir, 'emswiz.jks')
+                storePassword new File(keyDir, 'password.txt').text.trim()
+                keyAlias 'emswiz'
+                keyPassword new File(keyDir, 'password.txt').text.trim()
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+        }
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+}

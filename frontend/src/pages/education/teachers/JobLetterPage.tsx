@@ -1,3 +1,4 @@
+import { useSchoolInfo } from '@/hooks/useSchoolInfo';
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -9,6 +10,7 @@ import credentialsService, { passwordLabel, type StaffLogins } from '@/services/
 import { cur } from '@/utils/currency';
 
 export default function JobLetterPage() {
+  const school = useSchoolInfo();
   const navigate = useNavigate();
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [loading, setLoading] = useState(true);
@@ -242,10 +244,10 @@ export default function JobLetterPage() {
           <div className="text-center space-y-1 border-b pb-4">
             <h1 className="text-2xl font-black text-slate-800 tracking-tight flex items-center justify-center gap-2">
               <span className="w-8 h-8 rounded-lg bg-indigo-900 text-white flex items-center justify-center text-sm font-black">eS</span>
-              My School
+              {school.name}
             </h1>
-            <p className="text-[9px] font-black text-slate-500 uppercase tracking-wider">" YOUR SCHOOL SOFTWARE "</p>
-            <p className="text-[10px] text-slate-400 font-semibold">+923460204447 | www.mY My School.com | info@My School.com</p>
+            <p className="text-[9px] font-black text-slate-500 uppercase tracking-wider">{school.motto}</p>
+            <p className="text-[10px] text-slate-400 font-semibold">{school.contact}</p>
           </div>
 
           <div className="text-center py-2">
@@ -334,7 +336,7 @@ export default function JobLetterPage() {
               <div className="flex justify-center gap-3">
                 <div className="flex flex-col items-center border p-1 rounded bg-white shadow-2xs">
                   {/* Mock QRs representing portal access */}
-                  <img src="https://api.qrserver.com/v1/create-qr-code/?size=50x50&data=http://My School.com/login" alt="Web Portal" className="w-12 h-12" />
+                  <img src={`https://api.qrserver.com/v1/create-qr-code/?size=50x50&data=${encodeURIComponent(window.location.origin + '/login')}`} alt="Web Portal" className="w-12 h-12" />
                   <span className="text-[7px] font-bold text-slate-400 uppercase mt-0.5">Web Portal</span>
                 </div>
                 <div className="flex flex-col items-center border p-1 rounded bg-white shadow-2xs">

@@ -1,3 +1,4 @@
+import { useSchoolInfo, escapeHtml } from '@/hooks/useSchoolInfo';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { 
@@ -294,11 +295,12 @@ export const getCertificateWording = (
 
     case 'Sports Certificate':
     default:
-      return `This is to certify that ${recipientName} has successfully participated in the school athletic matches on ${date} and achieved outstanding merit results. Certified on behalf of Code Cortex Software Academy.`;
+      return `This is to certify that ${recipientName} has successfully participated in the school athletic matches on ${date} and achieved outstanding merit results. Certified on behalf of the school.`;
   }
 };
 
 export default function CertificatesPage() {
+  const school = useSchoolInfo();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const tabParam = searchParams.get('tab') || 'generate';
@@ -569,7 +571,7 @@ export default function CertificatesPage() {
             <div class="border-inner">
               <div class="sub-title">Certificate of Excellence</div>
               <div class="title">${cert.template}</div>
-              <div class="logo">Code Cortex Software Academy</div>
+              <div class="logo">${escapeHtml(school.name)}</div>
               <div class="description">${textDesc}</div>
               <div class="footer-row">
                 <div class="seal-box">Official Seal</div>
@@ -858,7 +860,7 @@ export default function CertificatesPage() {
           ) : (
             <div className="space-y-4">
               <div className="border-4 double border-amber-600 rounded-xl p-6 bg-slate-50/50 text-center space-y-4 relative overflow-hidden">
-                <p className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Code Cortex Software Academy Certificate</p>
+                <p className="text-[10px] font-black uppercase text-slate-400 tracking-wider">{school.name} Certificate</p>
                 <h4 className="text-xl font-black text-amber-700 uppercase tracking-wider">
                   {livePreview.template}
                 </h4>
