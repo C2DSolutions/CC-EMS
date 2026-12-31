@@ -60,6 +60,6 @@ def next_id(model, field: str, stem: str, tenant=None, width: int = 4) -> str:
         if m:
             numbers.append(int(m.group(1)))
     n = (max(numbers) if numbers else 0) + 1
-    while model._base_manager.filter(**{field: f'{head}{n:0{width}d}'}).exists():
+    while model._base_manager.filter(**{f'{field}__iexact': f'{head}{n:0{width}d}'}).exists():
         n += 1
     return f'{head}{n:0{width}d}'

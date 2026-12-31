@@ -30,7 +30,7 @@ class StudentNumberMixin:
         if self.instance is not None and value == self.instance.student_id:
             return value                                         # an existing number is left exactly as it is
         value = with_prefix(value, tenant)
-        qs = Student.all_objects.filter(student_id=value)
+        qs = Student.all_objects.filter(student_id__iexact=value)
         if self.instance is not None:
             qs = qs.exclude(pk=self.instance.pk)
         if qs.exists():

@@ -83,6 +83,22 @@ class TestStudentNumbers:
         assert res.status_code == 200 and res.json()['student_id'] == made['student_id']
 
 
+class TestLetterCase:
+    def test_a_number_that_differs_only_in_capitals_is_the_same_number(self, two):
+        a, api_a, *_ = two
+        assert _student(api_a, 'Amy', 'amy@alder.test', 'STU0005').status_code == 201
+        assert _student(api_a, 'Amy Two', 'amy2@alder.test', 'stu0005').status_code == 400
+        assert _staff(api_a, 'Tess', 'tess@alder.test', 'EMP-0001').status_code == 201
+        assert _staff(api_a, 'Tara', 'tara@alder.test', 'emp-0001').status_code == 400
+
+
+    def test_a_staff_gender_sent_with_a_capital_is_accepted(self, two):
+        a, api_a, *_ = two
+        body = {'full_name': 'Tess', 'email': 'tess@alder.test', 'joining_date': '2026-01-05', 'gender': 'Female'}
+        res = api_a.post('/api/v1/auth/academics/teachers/', body, format='multipart')
+        assert res.status_code == 201 and res.json()['gender'] == 'female', res.content
+
+
 class TestEmployeeIds:
     def test_staff_get_the_school_code_and_count_up_per_school(self, two):
         a, api_a, b, api_b = two
@@ -109,3 +125,5 @@ class TestPortalSignIn:
             assert _sign_in(s['student_id'], student['password']) == 200, f'student {s["student_id"]} could not sign in'
             assert _sign_in(t['employee_id'], staff['password']) == 200, f'staff {t["employee_id"]} could not sign in'
             assert _sign_in(s['student_id'], 'not-the-password-1') == 401
+            assert _sign_in(s['student_id'].lower(), student['password']) == 200, 'small letters were refused'
+            assert _sign_in(t['employee_id'].lower(), staff['password']) == 200, 'small letters were refused'

@@ -206,7 +206,7 @@ class TeacherSerializer(serializers.ModelSerializer):
         if self.instance is not None and value == self.instance.employee_id:
             return value
         value = with_prefix(value, tenant)
-        taken = Teacher._base_manager.filter(employee_id=value)
+        taken = Teacher._base_manager.filter(employee_id__iexact=value)
         if self.instance is not None:
             taken = taken.exclude(pk=self.instance.pk)
         if taken.exists():
@@ -224,6 +224,8 @@ class TeacherSerializer(serializers.ModelSerializer):
         data = data.copy() if hasattr(data, 'copy') else dict(data)
         if data.get('date_of_birth') == '':
             data['date_of_birth'] = None
+        if isinstance(data.get('gender'), str):
+            data['gender'] = data['gender'].lower()                 # "Female" from an older screen means "female"
         return super().to_internal_value(data)
 
 

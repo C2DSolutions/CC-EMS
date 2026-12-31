@@ -193,6 +193,17 @@ def login_two_factor_view(request):
     return response
 
 
+def _by_login_id(manager, field, identifier):
+    """The student or staff member with this ID. Capital and small letters are treated as the same, so ``abc-stu0001`` signs in
+    as ``ABC-STU0001``. An exact match wins; if older IDs differ only in capitals, one must be typed exactly."""
+    value = str(identifier).strip()
+    exact = manager.filter(**{field: value}).first()
+    if exact:
+        return exact
+    matches = list(manager.filter(**{f'{field}__iexact': value})[:2])
+    return matches[0] if len(matches) == 1 else None
+
+
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def login_view(request):
@@ -211,15 +222,9 @@ def login_view(request):
 
     from services.education.students.models import Student
     from services.education.academics.models import Teacher
-    try:
-        student = Student.objects.get(student_id=identifier)
-        login_username = student.email
-    except Student.DoesNotExist:
-        try:
-            teacher = Teacher.objects.get(employee_id=identifier)
-            login_username = teacher.email
-        except Teacher.DoesNotExist:
-            pass
+    person = _by_login_id(Student.objects, 'student_id', identifier) or _by_login_id(Teacher.objects, 'employee_id', identifier)
+    if person:
+        login_username = person.email
 
     from services.core.security import policy
 
