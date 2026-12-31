@@ -273,7 +273,9 @@ else:
     CHANNEL_LAYERS = {
         'default': {
             'BACKEND': 'channels_redis.core.RedisChannelLayer',
-            'CONFIG': {'hosts': [CHANNEL_REDIS_URL]},
+            # An idle websocket waits 5 seconds for a message, and redis-py 8 gives up on any reply after 5 seconds by
+            # default, so every quiet connection failed with "Timeout reading from redis". Allow longer than the wait.
+            'CONFIG': {'hosts': [{'address': CHANNEL_REDIS_URL, 'socket_timeout': 30}]},
         },
     }
 
