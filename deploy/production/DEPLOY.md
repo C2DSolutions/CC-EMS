@@ -33,6 +33,31 @@ The first start runs all database migrations and can take several minutes.
 docker compose -f deploy/production/docker-compose.yml --env-file deploy/production/.env exec backend python manage.py createsuperuser
 ```
 
+## On a PC instead of a server
+
+Uses [docker-compose.pc.yml](docker-compose.pc.yml) and [Caddyfile.pc](Caddyfile.pc): Cloudflare provides HTTPS and reaches the PC through a tunnel, so no router ports are opened. The PC must stay on. Do not add the `A` record from step 2.
+
+1. Install Docker Desktop and turn on **Settings > General > Start Docker Desktop when you sign in**.
+2. Fill in `deploy/production/.env` as above, and add:
+   - `HTTP_PORT=127.0.0.1:8090` and `HTTPS_PORT=127.0.0.1:8444` (keep them on 127.0.0.1)
+   - `TUNNEL_CREDENTIALS=` the path of the tunnel's `.json` file
+   - `BACKUP_REMOTE=/backup-local` until the R2 keys are filled in, then `r2:emswiz-backup`
+3. Create the tunnel once (`cloudflared` here can be the `cloudflare/cloudflared` Docker image with `~/.cloudflared` mounted):
+
+```bash
+cloudflared tunnel login
+cloudflared tunnel create emswiz-pc
+cloudflared tunnel route dns emswiz-pc api.emswiz.com
+```
+
+4. Start it from the repository root:
+
+```bash
+docker compose -p emswiz -f deploy/production/docker-compose.yml -f deploy/production/docker-compose.pc.yml --env-file deploy/production/.env --profile tunnel up -d --build
+```
+
+The other commands on this page need the same `-p emswiz` and both `-f` files. The first school is created at `app.emswiz.com/signup`.
+
 ## Check it
 
 - `https://api.emswiz.com/api/v1/health/` answers.

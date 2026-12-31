@@ -1,0 +1,30 @@
+TASK: Prepare CC-EMS for production deployment. It is my main SaaS product for schools and will have paying customers. Keep running costs low until there is revenue.
+
+PROJECT: Django backend in backend/ (DRF, Channels/Daphne, Celery, Redis, PostgreSQL), React + Vite frontend in frontend/. There is already a docker-compose.yml, backend/Dockerfile, a deploy/ folder, render.yaml and .env.example. Check them first and reuse what is good.
+
+TARGET SETUP
+- One Linux VPS (about 4 CPU, 8 GB RAM, Singapore) running Docker Compose: reverse proxy with automatic HTTPS, Django (ASGI, including WebSockets), Celery worker, Celery beat if scheduled jobs exist, Redis, PostgreSQL.
+- Frontend on Cloudflare Pages at app.YOURDOMAIN.com. API at api.YOURDOMAIN.com.
+- Uploaded files and database backups on Cloudflare R2 (the code has S3-compatible storage settings).
+- Replaces my test setup: Vercel Hobby, Render free and Neon free.
+
+STEPS
+1. Audit and report first. Check DEBUG, SECRET_KEY, ALLOWED_HOSTS, CORS/CSRF, secure cookies, demo/seed accounts (such as Admin@123), separation of data between schools, secrets in code or git history, and private access to uploaded files. List problems by severity.
+2. Fix the blocking problems.
+3. Create a production compose file, a production env template and the proxy config. Do not expose PostgreSQL or Redis to the internet.
+4. Add a nightly encrypted database backup to R2 with retention, and a restore script. Test a restore.
+5. Add health checks, restart policies, log rotation and error monitoring on a free tier.
+6. Configure Pages build settings, API and WebSocket URLs, Google/Firebase sign-in domains, email sending and web push keys.
+7. Run the whole production stack locally in Docker and run the tests.
+8. Write DEPLOY.md: exact server setup commands, first deploy, updates, rollback, restore, and monthly costs.
+
+RULES
+- Ask me before buying anything, deploying, changing DNS or touching any live database.
+- Ask whether Neon holds real data that must be moved.
+- Never print or commit secret values.
+- If AI features send student data to a provider, tell me what is sent and the provider's data terms, and keep it off until I approve.
+- Say clearly what you tested and what you did not.
+
+LATER, NOT NOW: an Android app for Play Store. Check whether the existing installable web app can be wrapped, and note what is missing.
+
+Start with step 1 and show me the findings before changing anything.

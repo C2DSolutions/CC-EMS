@@ -562,11 +562,12 @@ The backend (Django + PostgreSQL + Redis + Celery + WebSockets) cannot run on st
 ### Production (EMSwiz)
 
 - **Web app:** Cloudflare Pages at `app.emswiz.com`, rebuilt on every push to `main`.
-- **API:** one Linux server running [deploy/production/](deploy/production/): HTTPS proxy, Django, Celery worker and scheduler, PostgreSQL, Redis and nightly encrypted backups to Cloudflare R2. The server for `api.emswiz.com` is not set up yet.
+- **API:** [deploy/production/](deploy/production/) in Docker: proxy, Django, Celery worker and scheduler, PostgreSQL, Redis and nightly encrypted backups. For now `api.emswiz.com` runs on an office PC through a Cloudflare Tunnel, with backups kept on that PC; a Linux server with backups to Cloudflare R2 is planned for paying schools.
+- **Android app:** [android/](android/) opens `app.emswiz.com` full screen.
 - **Uploaded files** are private and open only through signed links that expire.
 - **Error tracking** is off unless `SENTRY_DSN` is set.
 
-Steps: **[deploy/production/DEPLOY.md](deploy/production/DEPLOY.md)**
+Steps for a server or a PC: **[deploy/production/DEPLOY.md](deploy/production/DEPLOY.md)**
 
 ### Alternative — Vercel (frontend) + Oracle Cloud Free ARM (backend)
 

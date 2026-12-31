@@ -1,0 +1,18 @@
+# Run the production stack on a home or office PC, reached through a Cloudflare Tunnel (no open router ports).
+# From the repository root:
+#   docker compose -p emswiz -f deploy/production/docker-compose.yml -f deploy/production/docker-compose.pc.yml --env-file deploy/production/.env --profile tunnel up -d
+# Leave out "--profile tunnel" to run it on the PC only.
+services:
+  proxy:
+    volumes:
+      - ./Caddyfile.pc:/etc/caddy/Caddyfile:ro
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --credentials-file /etc/cloudflared/emswiz-pc.json run --url http://proxy:80 emswiz-pc
+    volumes:
+      - ${TUNNEL_CREDENTIALS:-./tunnel-credentials.json}:/etc/cloudflared/emswiz-pc.json:ro
+    depends_on:
+      - proxy

@@ -1,0 +1,21 @@
+# Used behind a Cloudflare Tunnel: Cloudflare provides HTTPS, so this listens on plain HTTP on the private network.
+# The proxy's ports must stay bound to 127.0.0.1, because the headers below are trusted.
+http://{$API_DOMAIN} {
+	encode gzip
+
+	handle_path /static/* {
+		root * /srv/staticfiles
+		file_server
+	}
+
+	handle {
+		request_body {
+			max_size 20MB
+		}
+		reverse_proxy backend:8000 {
+			# The visitor's address as Cloudflare saw it, for the per-address sign-in limits.
+			header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
+			header_up X-Forwarded-Proto https
+		}
+	}
+}
