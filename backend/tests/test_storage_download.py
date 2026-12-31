@@ -57,4 +57,4 @@ def test_your_own_file_still_opens_and_the_request_cannot_choose_the_storage_are
     stored = _record('tenant/download/uploads/a_report.pdf', uploaded_by=owner)
     r = api.get(BY_KEY, {'storage_key': stored.storage_key, 'bucket_type': 'public'})
     assert r.status_code == 200
-    assert '/media/tenant/download/uploads/a_report.pdf' in r.json()['url']     # not the public area
+    assert '/media/tenant/download/uploads/a_report.pdf?' in r.json()['url']     # not the public area
