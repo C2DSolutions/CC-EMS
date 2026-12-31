@@ -2,7 +2,7 @@
 
 | Part | Where |
 |------|-------|
-| Web app | Cloudflare Pages, `app.emswiz.com` (rebuilds on every push to `main`) |
+| Web app | Cloudflare Pages, `emswiz.com` and `app.emswiz.com` (rebuilds on every push to `main`) |
 | API, database, background jobs | One Linux server with Docker, `api.emswiz.com` |
 | Encrypted backups | Cloudflare R2 bucket `emswiz-backup` |
 
@@ -56,13 +56,13 @@ cloudflared tunnel route dns emswiz-pc api.emswiz.com
 docker compose -p emswiz -f deploy/production/docker-compose.yml -f deploy/production/docker-compose.pc.yml --env-file deploy/production/.env --profile tunnel up -d --build
 ```
 
-The other commands on this page need the same `-p emswiz` and both `-f` files. The first school is created at `app.emswiz.com/signup`.
+The other commands on this page need the same `-p emswiz` and both `-f` files. The first school is created at `emswiz.com/signup`.
 
 ## Check it
 
 - `https://api.emswiz.com/api/v1/health/` answers.
 - `... ps` shows every service healthy.
-- Sign in at `app.emswiz.com` and upload and open a file.
+- Sign in at `emswiz.com` and upload and open a file.
 
 ## Backups
 

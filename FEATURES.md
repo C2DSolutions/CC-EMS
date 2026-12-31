@@ -30,7 +30,7 @@ Manages the full student lifecycle for schools and campuses, with separate porta
 - **Private files:** uploads and reports open only through signed links that expire; each stored file belongs to one school
 - **Production setup:** automatic HTTPS, database and cache kept off the public network, health checks, capped logs, optional error tracking without personal data
 - **Run on a PC:** the same stack can be served from a PC through a Cloudflare Tunnel, with no open router ports, until a server is bought
-- **Backups:** nightly, encrypted and read back, with a restore check that leaves the live database alone; copied to Cloudflare R2 once its keys are set (the PC setup keeps them on the PC until then)
+- **Backups:** nightly, encrypted and read back, with a restore check that leaves the live database alone; copied to Cloudflare R2 once its keys are set
 
 ## Client handover material
 Technical summary, known issues, transferred assets, dependency schedule, training plan, acceptance, handover checklist and IP assignment templates, plus a disaster recovery plan, key rotation guide, tenant isolation test summary and user manual.

@@ -1,6 +1,6 @@
 # EMSwiz for Android
 
-Opens `https://app.emswiz.com` full screen (a Trusted Web Activity). Website updates reach the app without a new APK.
+Opens `https://emswiz.com` full screen (a Trusted Web Activity). Website updates reach the app without a new APK.
 
 Build: `gradle -p android assembleRelease` with JDK 17 or 21 and the Android SDK (platform 36).
 The APK is in `android/app/build/outputs/apk/release/`.
