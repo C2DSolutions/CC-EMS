@@ -73,3 +73,4 @@ doc/
 *.before-cleanup
 .vercel
 .env.local
+deploy/production/tunnel-credentials.json
