@@ -9,7 +9,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.exceptions import APIException
 
-from .models import MODULES, Plan, Subscription, SubscriptionEvent
+from .models import MODULES, Plan, PlatformInvoice, Subscription, SubscriptionEvent
 
 DEFAULT_TRIAL_PLAN = 'premium'  # a trial shows everything; the school then picks the plan it needs
 
@@ -46,6 +46,16 @@ def start_trial(school, plan_code=DEFAULT_TRIAL_PLAN, by=None):
         log(school, 'trial', f'Free trial of {plan.name} started ({plan.trial_days} days)', by)
     school._subscription_cache = sub
     return sub
+
+
+def billing_currency(school):
+    """Rupees for a school in Pakistan, dollars for any other: by its billing country, else the currency it chose."""
+    from services.core.tenants.localization import school_locale
+
+    country = ((getattr(school, 'settings_json', None) or {}).get('billing') or {}).get('country')
+    if country:
+        return 'PKR' if country.upper() == 'PK' else 'USD'
+    return 'PKR' if school_locale(school)['currency'] == 'PKR' else 'USD'
 
 
 # ---- Usage and limits -------------------------------------------------------------------------------------------
@@ -99,7 +109,8 @@ def _rank(plan):
 
 
 def change_plan(sub, plan, cycle, by=None):
-    """Upgrade now; downgrade at the end of the paid period (or now, during a trial). Returns a message."""
+    """During a trial a change applies at once. In a paid period an upgrade applies when its invoice is paid, and a
+    smaller plan when the period ends. Returns a message."""
     if plan.contact_sales:
         raise BillingBlocked(f'{plan.name} is arranged with our team. Contact us and we will set it up.')
     problems = fits(plan, usage(sub.school))
@@ -108,8 +119,17 @@ def change_plan(sub, plan, cycle, by=None):
     cycle = cycle if cycle in ('monthly', 'yearly') else sub.billing_cycle
     old = sub.plan
     now = timezone.now()
+    state = sub.effective_status(now)
+    paid_period = state in ('active', 'past_due', 'cancelled') and sub.current_period_end is not None
     with transaction.atomic():
-        if sub.effective_status(now) == 'trialing' or _rank(plan) >= _rank(old) or sub.current_period_end is None:
+        currency = billing_currency(sub.school)
+        if paid_period and plan.pk != old.pk and plan.price(sub.billing_cycle, currency) > old.price(sub.billing_cycle, currency):
+            # Costs more: the school stays where it is until the invoice is paid (invoicing.mark_paid switches it).
+            sub.pending_plan, sub.pending_cycle = None, ''
+            sub.save()
+            msg = f'{plan.name} starts as soon as its invoice is paid. Until then you stay on {old.name}.'
+            log(sub.school, 'upgrade_requested', f'Upgrade from {old.name} to {plan.name} ({cycle}) requested', by)
+        elif state == 'trialing' or _rank(plan) >= _rank(old) or sub.current_period_end is None:
             sub.plan, sub.billing_cycle, sub.pending_plan, sub.pending_cycle = plan, cycle, None, ''
             sub.save()
             msg = f'Now on {plan.name} ({cycle}).'
@@ -152,6 +172,11 @@ def renew(sub, by=None, note='', now=None):
     sub.current_period_end = start + (timedelta(days=365) if sub.billing_cycle == 'yearly' else timedelta(days=30))
     sub.status = 'active'
     sub.save()
+    # An unpaid upgrade difference was for the period that has just been replaced.
+    for inv in PlatformInvoice.objects.filter(school=sub.school, kind='proration', status='open'):
+        inv.status = 'void'
+        inv.save(update_fields=['status'])
+        log(sub.school, 'void', f'{inv.number} cancelled: a new period started', by)
     log(sub.school, 'renewed', f'{sub.plan.name} paid until {timezone.localtime(sub.current_period_end):%d %b %Y}' + (f' ({note})' if note else ''), by)
     return sub
 

@@ -28,7 +28,7 @@ def _client(user):
 def pi(db, settings):
     settings.FALLBACK_EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
     settings.FRONTEND_ORIGINS = 'http://localhost:5179'
-    s = SchoolFactory(name='Hillside School')
+    s = SchoolFactory(name='Hillside School', settings_json={'currency': 'USD'})
     admin = UserFactory(email='office@hillside.test')
     TenantMembership.objects.create(user=admin, school=s, role='admin', is_primary=True)
     other = SchoolFactory(name='Other School')
@@ -160,3 +160,113 @@ def test_platform_owner_invoices(pi):
     assert owner.post(f'{B}/platform/invoices/{other.id}/', {'action': 'void'}, format='json').json()['invoice']['status'] == 'void'
     assert set(owner.post(f'{B}/platform/run/').json()) == {'issued', 'reminded'}
     assert any('TRF-77' in e['summary'] for e in owner.get(f'{B}/platform/schools/{s.pk}/').json()['events'])
+
+
+@pytest.mark.django_db
+def test_changing_plan_in_a_trial_replaces_the_invoice(pi):
+    s, office = pi['s'], pi['office']
+    sub = _sub(s, 'premium', status='trialing', trial_ends_at=timezone.now() + timedelta(days=10))
+    office.post(f'{B}/subscription/change/', {'plan': 'premium'}, format='json')
+    office.post(f'{B}/subscription/change/', {'plan': 'starter'}, format='json')
+    office.post(f'{B}/subscription/change/', {'plan': 'starter'}, format='json')  # the same choice again: no new invoice
+    inv = PlatformInvoice.objects.get(school=s, status='open')
+    assert inv.total == Decimal('49.00') and PlatformInvoice.objects.filter(school=s).count() == 2
+    invoicing.mark_paid(inv, via='bank_transfer')
+    sub.refresh_from_db()
+    assert sub.plan.code == 'starter'
+
+
+@pytest.mark.django_db
+def test_an_upgrade_starts_only_when_paid(pi):
+    s, office = pi['s'], pi['office']
+    now = timezone.now()
+    sub = _sub(s, 'starter', status='active', current_period_start=now - timedelta(days=15), current_period_end=now + timedelta(days=15))
+    office.post(f'{B}/subscription/change/', {'plan': 'premium', 'cycle': 'yearly'}, format='json')
+    office.post(f'{B}/subscription/change/', {'plan': 'premium', 'cycle': 'yearly'}, format='json')
+    sub.refresh_from_db()
+    assert sub.plan.code == 'starter' and sub.billing_cycle == 'monthly'
+    pro = PlatformInvoice.objects.get(school=s)
+    assert Decimal('74') <= pro.total <= Decimal('76')  # monthly prices: (199 - 49) x 15/30
+    assert invoicing.remind(pro, pro.due_date + timedelta(days=7)) is None  # no "read-only" warnings for an upgrade
+    invoicing.mark_paid(pro, via='bank_transfer')
+    sub.refresh_from_db()
+    assert sub.plan.code == 'premium' and sub.billing_cycle == 'yearly'
+
+
+@pytest.mark.django_db
+def test_an_unpaid_upgrade_lapses_and_a_renewal_follows_the_plan(pi):
+    s, office = pi['s'], pi['office']
+    now = timezone.now()
+    today = timezone.localdate()
+    sub = _sub(s, 'standard', status='active', current_period_start=now - timedelta(days=25), current_period_end=now + timedelta(days=5))
+    assert invoicing.run(today)['issued'] == 1  # the Standard renewal
+    office.post(f'{B}/subscription/change/', {'plan': 'premium'}, format='json')
+    assert sorted(PlatformInvoice.objects.filter(school=s, status='open').values_list('kind', flat=True)) == ['period', 'proration']
+    # A smaller plan instead: the upgrade goes, and the renewal is re-priced.
+    office.post(f'{B}/subscription/change/', {'plan': 'starter'}, format='json')
+    inv = PlatformInvoice.objects.get(school=s, status='open')
+    assert inv.kind == 'period' and inv.total == Decimal('49.00')
+    # An upgrade left unpaid past the end of its period is cancelled.
+    office.post(f'{B}/subscription/change/', {'plan': 'premium'}, format='json')
+    invoicing.run(today + timedelta(days=6))
+    assert not PlatformInvoice.objects.filter(school=s, kind='proration', status='open').exists()
+    sub.refresh_from_db()
+    assert sub.plan.code == 'standard'
+
+
+@pytest.mark.django_db
+def test_the_daily_run_bills_an_expired_trial_once(pi):
+    s = pi['s']
+    today = timezone.localdate()
+    _sub(s, 'premium', status='trialing', trial_ends_at=timezone.now() - timedelta(days=2))
+    assert [invoicing.run(today + timedelta(days=d))['issued'] for d in range(3)] == [1, 0, 0]
+    invoicing.void(PlatformInvoice.objects.get(school=s))
+    assert invoicing.run(today + timedelta(days=3))['issued'] == 0  # a cancelled invoice stays cancelled
+
+
+def test_billing_runs_every_day():
+    from erp_core.celery import app
+    from services.core.billing import tasks  # noqa: F401
+
+    name = 'services.core.billing.tasks.run_platform_billing'
+    assert name in app.tasks
+    assert any(job['task'] == name for job in app.conf.beat_schedule.values())
+
+
+@pytest.mark.django_db
+def test_pakistani_schools_pay_in_rupees_and_others_in_dollars(pi):
+    def listed(query=''):
+        plan = APIClient().get(f'{B}/plans/{query}').json()['plans'][0]
+        return plan['currency'], plan['price_monthly'], plan['price_yearly']
+
+    assert listed('?currency=PKR') == ('PKR', 3000, 30000)
+    assert listed('?currency=EUR') == listed() == ('USD', 49, 490)
+    school = SchoolFactory(name='City School', settings_json={'currency': 'PKR'})
+    admin = UserFactory(email='office@city.test')
+    TenantMembership.objects.create(user=admin, school=school, role='admin', is_primary=True)
+    sub = _sub(school, 'premium', status='trialing', trial_ends_at=timezone.now() + timedelta(days=10))
+    office = _client(admin)
+    assert office.get(f'{B}/subscription/').json()['plan']['price_monthly'] == 12000
+    office.post(f'{B}/subscription/change/', {'plan': 'standard'}, format='json')
+    inv = PlatformInvoice.objects.get(school=school, status='open')
+    assert (inv.currency, inv.total) == ('PKR', Decimal('6000.00'))
+    # A billing country outside Pakistan means dollar prices, and choosing again replaces the rupee invoice.
+    office.put(f'{B}/details/', {'country': 'AE'}, format='json')
+    office.post(f'{B}/subscription/change/', {'plan': 'standard'}, format='json')
+    inv = PlatformInvoice.objects.get(school=school, status='open')
+    assert (inv.currency, inv.total) == ('USD', Decimal('99.00'))
+    # Upgrading in a paid period charges the difference in the school's currency.
+    office.put(f'{B}/details/', {'country': 'PK'}, format='json')
+    now = timezone.now()
+    Subscription.objects.filter(pk=sub.pk).update(status='active', current_period_start=now - timedelta(days=15),
+                                                  current_period_end=now + timedelta(days=15))
+    office.post(f'{B}/subscription/change/', {'plan': 'premium'}, format='json')
+    pro = PlatformInvoice.objects.get(school=school, kind='proration', status='open')
+    assert pro.currency == 'PKR' and Decimal('2900') <= pro.total <= Decimal('3100')  # (12000 - 6000) x 15/30
+
+
+@pytest.mark.django_db
+def test_the_owner_can_change_rupee_prices(pi):
+    r = pi['owner'].put(f'{B}/platform/plans/starter/', {'price_monthly_pkr': 2500}, format='json').json()
+    assert r['price_monthly_pkr'] == 2500 and r['price_monthly'] == 49
+    assert pi['office'].put(f'{B}/platform/plans/starter/', {'price_monthly_pkr': 1}, format='json').status_code == 403

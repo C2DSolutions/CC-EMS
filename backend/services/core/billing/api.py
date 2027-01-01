@@ -19,10 +19,11 @@ from . import service
 from .models import MODULES, Plan, Subscription, SubscriptionEvent
 
 
-def _plan(p, counts=None):
+def _plan(p, counts=None, currency=None):
+    code, monthly, yearly = p.prices(currency)
     d = {
-        'code': p.code, 'name': p.name, 'description': p.description, 'currency': p.currency,
-        'price_monthly': float(p.price_monthly), 'price_yearly': float(p.price_yearly),
+        'code': p.code, 'name': p.name, 'description': p.description, 'currency': code,
+        'price_monthly': float(monthly), 'price_yearly': float(yearly),
         'student_limit': p.student_limit, 'staff_limit': p.staff_limit, 'trial_days': p.trial_days,
         'modules': [{'key': k, 'label': MODULES[k], 'included': k in (p.modules or [])} for k in MODULES],
         'contact_sales': p.contact_sales,
@@ -39,6 +40,7 @@ def _local(dt):
 
 def _subscription(sub, school):
     counts = service.usage(school)
+    currency = service.billing_currency(school)
     if sub is None:
         return {'plan': None, 'status': 'legacy', 'status_label': 'No plan (unlimited)', 'usage': counts, 'can_write': True}
     state = sub.effective_status()
@@ -47,11 +49,11 @@ def _subscription(sub, school):
     if state == 'trialing' and sub.trial_ends_at:
         days_left = max(0, (sub.trial_ends_at - now).days + (1 if (sub.trial_ends_at - now).seconds else 0))
     return {
-        'plan': _plan(sub.plan), 'status': state, 'status_label': dict(Subscription.STATUSES).get(state, state),
+        'plan': _plan(sub.plan, currency=currency), 'status': state, 'status_label': dict(Subscription.STATUSES).get(state, state),
         'billing_cycle': sub.billing_cycle, 'trial_ends_at': _local(sub.trial_ends_at), 'trial_days_left': days_left,
         'current_period_end': _local(sub.current_period_end), 'cancel_at_period_end': sub.cancel_at_period_end,
         'grace_ends_at': _local(sub.current_period_end + timedelta(days=7)) if state == 'past_due' and sub.current_period_end else None,
-        'pending_plan': _plan(sub.pending_plan) if sub.pending_plan_id else None, 'pending_cycle': sub.pending_cycle,
+        'pending_plan': _plan(sub.pending_plan, currency=currency) if sub.pending_plan_id else None, 'pending_cycle': sub.pending_cycle,
         'usage': counts, 'can_write': sub.can_write(),
         'limits': {'students': sub.plan.student_limit, 'staff': sub.plan.staff_limit},
     }
@@ -66,8 +68,9 @@ def _events(school):
 @permission_classes([AllowAny])
 @authentication_classes([])
 def plans(request):
-    """Public price list (signup and pricing pages)."""
-    return Response({'plans': [_plan(p) for p in Plan.objects.filter(is_public=True)], 'modules': MODULES})
+    """Public price list (signup and pricing pages). ?currency=PKR gives the prices for Pakistan."""
+    currency = request.GET.get('currency', '').upper()
+    return Response({'plans': [_plan(p, currency=currency) for p in Plan.objects.filter(is_public=True)], 'modules': MODULES})
 
 
 @api_view(['GET'])
@@ -84,7 +87,8 @@ def my_subscription(request):
         return Response(base)
     data = _subscription(sub, school)
     data.update(base)
-    data['plans'] = [_plan(p, data['usage']) for p in Plan.objects.filter(is_public=True)]
+    currency = service.billing_currency(school)
+    data['plans'] = [_plan(p, data['usage'], currency) for p in Plan.objects.filter(is_public=True)]
     data['events'] = _events(school)
     return Response(data)
 
@@ -110,11 +114,12 @@ def change(request):
     plan = Plan.objects.filter(code=(request.data or {}).get('plan'), is_public=True).first()
     if plan is None:
         return Response({'error': 'Choose a plan.'}, status=status.HTTP_400_BAD_REQUEST)
-    old_plan, old_cycle = sub.plan, sub.billing_cycle
-    message = service.change_plan(sub, plan, (request.data or {}).get('cycle'), by=request.user)
+    cycle = (request.data or {}).get('cycle')
+    cycle = cycle if cycle in ('monthly', 'yearly') else sub.billing_cycle
+    message = service.change_plan(sub, plan, cycle, by=request.user)
     from .invoicing import after_plan_change
 
-    invoice = after_plan_change(sub, old_plan, old_cycle)  # P12: the first period, or the upgrade difference
+    invoice = after_plan_change(sub, plan, cycle, by=request.user)  # P12: the first period, or the upgrade difference
     if invoice is not None and invoice.status == 'open':
         message += f' Invoice {invoice.number} ({invoice.currency} {invoice.total}) is ready under Invoices.'
     return Response({'message': message, 'subscription': _subscription(sub, sub.school)})
@@ -139,6 +144,12 @@ def cancel(request):
 
 # ---- Platform owner ---------------------------------------------------------------------------------------------
 
+def _owner_plan(p):
+    """A plan as the platform owner edits it: both price lists."""
+    return dict(_plan(p), is_public=p.is_public, sort=p.sort,
+                price_monthly_pkr=float(p.price_monthly_pkr), price_yearly_pkr=float(p.price_yearly_pkr))
+
+
 @api_view(['GET'])
 @permission_classes([IsPlatformOwner])
 def platform_overview(request):
@@ -152,7 +163,7 @@ def platform_overview(request):
                      'status': d['status'], 'status_label': d['status_label'], 'usage': d['usage'],
                      'trial_ends_at': d.get('trial_ends_at'), 'current_period_end': d.get('current_period_end'),
                      'billing_cycle': d.get('billing_cycle')})
-    return Response({'schools': rows, 'plans': [dict(_plan(p), is_public=p.is_public, sort=p.sort) for p in Plan.objects.all()],
+    return Response({'schools': rows, 'plans': [_owner_plan(p) for p in Plan.objects.all()],
                      'statuses': dict(Subscription.STATUSES)})
 
 
@@ -189,6 +200,10 @@ def platform_school(request, school_id):
         sub.trial_ends_at = timezone.make_aware(timezone.datetime.combine(day, timezone.datetime.max.time()))
         changes.append(f'trial until {day:%d %b %Y}')
     sub.save()
+    if plan is not None and any(c.startswith(('plan ', 'billing ')) for c in changes):
+        from .invoicing import void_open
+
+        void_open(school, by=request.user, why='the platform owner changed the plan')
     if changes:
         service.log(school, 'platform', 'Platform owner: ' + ', '.join(changes) + (f' ({note})' if note else ''), request.user)
     if d.get('renew'):
@@ -206,7 +221,7 @@ def platform_plan(request, code):
     for field in ('name', 'description', 'currency'):
         if field in d:
             setattr(plan, field, str(d[field])[:255])
-    for field in ('price_monthly', 'price_yearly'):
+    for field in ('price_monthly', 'price_yearly', 'price_monthly_pkr', 'price_yearly_pkr'):
         if field in d:
             try:
                 value = float(d[field])
@@ -231,4 +246,4 @@ def platform_plan(request, code):
     if 'trial_days' in d and str(d['trial_days']).isdigit():
         plan.trial_days = int(d['trial_days'])
     plan.save()
-    return Response(_plan(plan))
+    return Response(_owner_plan(plan))

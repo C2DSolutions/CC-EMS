@@ -8,8 +8,8 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from services.core.billing import service
-from services.core.billing.models import Plan, Subscription
+from services.core.billing import invoicing, service
+from services.core.billing.models import Plan, PlatformInvoice, Subscription
 from services.core.tenants.context import use_tenant
 from services.core.tenants.models import TenantMembership
 from services.education.academics.models import SchoolClass
@@ -26,7 +26,7 @@ def _client(user):
 
 @pytest.fixture
 def bill(db):
-    s = SchoolFactory(name='Hillside School')
+    s = SchoolFactory(name='Hillside School', settings_json={'currency': 'USD'})
     admin = UserFactory(email='office@hillside.test')
     TenantMembership.objects.create(user=admin, school=s, role='admin', is_primary=True)
     teacher = UserFactory(email='t@hillside.test')
@@ -117,9 +117,11 @@ def test_limits_and_plan_changes(bill):
     csv = SimpleUploadedFile('s.csv', b'Name,Class\nNew One,Grade 1\n', content_type='text/csv')
     row = office.post('/api/v1/auth/imports/students/preview/', {'file': csv}, format='multipart').json()['rows'][0]
     assert row['state'] == 'error' and 'plan limit' in row['messages'][0]
-    # Upgrade: at once. Downgrade: at the end of the period, and only if the school fits.
+    # Upgrade: once its invoice is paid. Downgrade: at the end of the period, and only if the school fits.
     r = office.post(f'{B}/subscription/change/', {'plan': 'standard'}, format='json').json()
-    assert r['message'].startswith('Now on Standard') and r['subscription']['plan']['code'] == 'standard'
+    assert r['message'].startswith('Standard starts as soon as') and r['subscription']['plan']['code'] == 'starter'
+    invoicing.mark_paid(PlatformInvoice.objects.get(school=s, kind='proration'), via='bank_transfer')
+    s._subscription_cache = 'unset'
     Plan.objects.filter(code='starter').update(student_limit=1)
     r = office.post(f'{B}/subscription/change/', {'plan': 'starter'}, format='json')
     assert r.status_code == 402 and 'too small' in r.json()['detail']

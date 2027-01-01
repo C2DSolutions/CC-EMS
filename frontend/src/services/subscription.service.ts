@@ -6,6 +6,7 @@ export interface Plan {
   code: string; name: string; description: string; currency: string; price_monthly: number; price_yearly: number;
   student_limit: number | null; staff_limit: number | null; trial_days: number; modules: PlanModule[]; contact_sales: boolean;
   fits?: boolean; too_small?: string[]; is_public?: boolean;
+  price_monthly_pkr?: number; price_yearly_pkr?: number;  // platform owner only
 }
 export interface MySubscription {
   status: 'trialing' | 'active' | 'past_due' | 'read_only' | 'suspended' | 'cancelled' | 'legacy' | 'none';
@@ -47,7 +48,7 @@ const subscriptionService = {
   taxRules: () => api.get('/billing/platform/tax/').then((r) => r.data.rules as TaxRuleRow[]),
   saveTax: (t: Partial<TaxRuleRow>) => api.put('/billing/platform/tax/', t).then((r) => r.data.rules as TaxRuleRow[]),
   deleteTax: (country: string) => api.delete('/billing/platform/tax/', { params: { country } }).then((r) => r.data.rules as TaxRuleRow[]),
-  plans: () => api.get('/billing/plans/').then((r) => r.data.plans as Plan[]),
+  plans: (currency = '') => api.get('/billing/plans/', { params: currency ? { currency } : {} }).then((r) => r.data.plans as Plan[]),
   mine: () => api.get('/billing/subscription/').then((r) => r.data as MySubscription),
   change: (plan: string, cycle: string) => api.post('/billing/subscription/change/', { plan, cycle }).then((r) => r.data as { message: string }),
   cancel: (resume = false) => api.post('/billing/subscription/cancel/', resume ? { resume: true } : {}).then((r) => r.data as { message: string }),

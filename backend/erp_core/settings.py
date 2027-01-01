@@ -565,6 +565,10 @@ try:
             'task': 'services.analytics.tasks.nightly_risk_scan',
             'schedule': crontab(hour=1, minute=30),
         },
+        'platform-billing-daily': {
+            'task': 'services.core.billing.tasks.run_platform_billing',
+            'schedule': crontab(hour=5, minute=0),
+        },
         # School jobs: each runs the management command of the same name (each app's tasks.py).
         'admissions-daily': {
             'task': 'services.education.admissions.tasks.admissions_daily',

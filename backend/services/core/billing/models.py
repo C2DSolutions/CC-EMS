@@ -32,6 +32,9 @@ class Plan(models.Model):
     student_limit = models.PositiveIntegerField(null=True, blank=True, help_text='Empty = unlimited')
     staff_limit = models.PositiveIntegerField(null=True, blank=True, help_text='Empty = unlimited')
     modules = models.JSONField(default=list, blank=True)
+    # Prices for schools in Pakistan. The fields above are in `currency` (dollars) and apply to everyone else.
+    price_monthly_pkr = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    price_yearly_pkr = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     trial_days = models.PositiveSmallIntegerField(default=30)
     contact_sales = models.BooleanField(default=False, help_text='Priced per school; not chosen in the app')
     is_public = models.BooleanField(default=True)
@@ -43,8 +46,15 @@ class Plan(models.Model):
     def __str__(self):
         return self.name
 
-    def price(self, cycle):
-        return self.price_yearly if cycle == 'yearly' else self.price_monthly
+    def prices(self, currency=None):
+        """(currency, monthly, yearly) a school billed in `currency` pays. Without rupee prices, dollars apply."""
+        if currency == 'PKR' and self.price_monthly_pkr and self.price_yearly_pkr:
+            return 'PKR', self.price_monthly_pkr, self.price_yearly_pkr
+        return self.currency, self.price_monthly, self.price_yearly
+
+    def price(self, cycle, currency=None):
+        _, monthly, yearly = self.prices(currency)
+        return yearly if cycle == 'yearly' else monthly
 
 
 class Subscription(models.Model):

@@ -1755,7 +1755,7 @@ The core is in every plan: students, admissions, attendance, gradebook, fees, me
 
 - The current plan and its status, the modules it includes, and bars for active students and staff against the plan's limits.
 - The plans side by side, monthly or yearly (two months free). A plan that is too small for the school says why.
-- **Choose a plan**: upgrades apply at once. A smaller plan starts when the paid period ends, and only if the school's students and staff fit it.
+- **Choose a plan**: during the trial a change applies at once; in a paid period an upgrade starts when its invoice is paid. A smaller plan starts when the paid period ends, and only if the school's students and staff fit it.
 - **Cancel**: the school keeps working until the end of the period, then becomes read-only. Nothing is deleted. It can be undone before then.
 - A history of every change.
 

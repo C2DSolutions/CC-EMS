@@ -139,7 +139,7 @@ export default function BillingPage() {
             );
           })}
         </div>
-        <p className="text-xs text-slate-500 mt-2">Upgrades apply at once (the difference for the days left is invoiced). A smaller plan starts when the current paid period ends, and only if your students and staff fit it. Choosing a plan creates an invoice below.</p>
+        <p className="text-xs text-slate-500 mt-2">During the free trial a change applies at once. In a paid period, an upgrade starts when its invoice (the difference for the days left) is paid, and a smaller plan starts when the period ends, only if your students and staff fit it.</p>
       </section>
 
       <InvoicesPanel key={invoicesKey} onPaid={() => { load(); refreshPlan(); }} />

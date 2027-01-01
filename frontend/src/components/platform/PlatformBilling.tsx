@@ -96,7 +96,8 @@ export default function PlatformBilling() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead><tr className="text-left text-xs text-slate-500 border-b border-slate-100">
-              <th className="px-4 py-2">Plan</th><th className="px-4 py-2">Monthly</th><th className="px-4 py-2">Yearly</th>
+              <th className="px-4 py-2">Plan</th><th className="px-4 py-2">Monthly $</th><th className="px-4 py-2">Yearly $</th>
+              <th className="px-4 py-2">Monthly Rs</th><th className="px-4 py-2">Yearly Rs</th>
               <th className="px-4 py-2">Students</th><th className="px-4 py-2">Staff</th><th className="px-4 py-2" /></tr></thead>
             <tbody>{plans.map((p) => <PlanRow key={p.code} plan={p} onSave={savePlan} />)}</tbody>
           </table>
@@ -115,6 +116,7 @@ export default function PlatformBilling() {
 
 function PlanRow({ plan, onSave }: { plan: Plan; onSave: (p: Plan, patch: Record<string, unknown>) => void }) {
   const [v, setV] = useState({ price_monthly: String(plan.price_monthly), price_yearly: String(plan.price_yearly),
+    price_monthly_pkr: String(plan.price_monthly_pkr ?? 0), price_yearly_pkr: String(plan.price_yearly_pkr ?? 0),
     student_limit: plan.student_limit == null ? '' : String(plan.student_limit), staff_limit: plan.staff_limit == null ? '' : String(plan.staff_limit) });
   const field = (k: keyof typeof v, label: string, placeholder = '') => (
     <input className={`${input} w-24`} value={v[k]} placeholder={placeholder} aria-label={`${plan.name} ${label}`} onChange={(e) => setV({ ...v, [k]: e.target.value })} />
@@ -124,6 +126,8 @@ function PlanRow({ plan, onSave }: { plan: Plan; onSave: (p: Plan, patch: Record
       <td className="px-4 py-2 font-semibold text-slate-800">{plan.name} <span className="text-xs font-normal text-slate-500">{plan.currency}</span></td>
       <td className="px-4 py-2">{field('price_monthly', 'monthly price')}</td>
       <td className="px-4 py-2">{field('price_yearly', 'yearly price')}</td>
+      <td className="px-4 py-2">{field('price_monthly_pkr', 'monthly rupee price')}</td>
+      <td className="px-4 py-2">{field('price_yearly_pkr', 'yearly rupee price')}</td>
       <td className="px-4 py-2">{field('student_limit', 'student limit', 'Unlimited')}</td>
       <td className="px-4 py-2">{field('staff_limit', 'staff limit', 'Unlimited')}</td>
       <td className="px-4 py-2 text-right"><button onClick={() => onSave(plan, v)} className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600"><Save size={12} /> Save</button></td>
