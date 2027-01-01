@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, Fragment } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Activity, AlertTriangle, Ban, Database, FileLock2, Mail, ChevronLeft, ChevronRight, Download, KeyRound, Loader2, LockOpen, LogOut, Power,
@@ -11,6 +11,7 @@ import security, { ActivityRow, Overview, Paged, Person, PersonAction, SecurityR
 import RetentionPanel from '@/components/security/RetentionPanel';
 import MySecurityPanel from '@/components/security/MySecurityPanel';
 import DataPanel from '@/components/security/DataPanel';
+import { GroupBlocks, PersonBlocks, useAccessBlocks } from '@/components/security/AccessBlocks';
 import PrivacyAdminPanel from '@/components/privacy/PrivacyAdminPanel';
 import AccessReviewPanel from '@/components/security/AccessReviewPanel';
 import AccessAlerts from '@/components/security/AccessAlerts';
@@ -180,6 +181,8 @@ function PeopleTab({ initialStatus }: { initialStatus: string }) {
   const [status, setStatus] = useState(initialStatus);
   const [busy, setBusy] = useState('');
   const { data, page, setPage, loading, reload } = usePaged(security.people, { q: search, role, status });
+  const blocks = useAccessBlocks();
+  const [openPerson, setOpenPerson] = useState('');
   const act = async (p: Person, action: PersonAction) => {
     if (!window.confirm(CONFIRM[action](p.name))) return;
     setBusy(p.id + action);
@@ -187,6 +190,7 @@ function PeopleTab({ initialStatus }: { initialStatus: string }) {
   };
   return (
     <div className={card}>
+      <GroupBlocks blocks={blocks} />
       <form className="flex flex-wrap gap-2 p-4 border-b border-slate-100" onSubmit={(e) => { e.preventDefault(); setSearch(q); }}>
         <label className="relative flex-1 min-w-[200px]"><span className="sr-only">Search people</span>
           <Search size={14} className="absolute left-3 top-2.5 text-slate-400" />
@@ -210,7 +214,8 @@ function PeopleTab({ initialStatus }: { initialStatus: string }) {
           <tbody>
             {loading && !data && <tr><td colSpan={5} className="py-10 text-center"><Loader2 className="inline animate-spin text-slate-400" /></td></tr>}
             {data?.results.map((p) => (
-              <tr key={p.id} className="border-b border-slate-50 align-top">
+              <Fragment key={p.id}>
+              <tr className="border-b border-slate-50 align-top">
                 <td className="px-4 py-2.5"><p className="font-semibold text-slate-800">{p.name}{p.is_me && <span className="ml-1 text-[11px] text-slate-500">(you)</span>}</p><p className="text-xs text-slate-500">{p.email}</p></td>
                 <td className="px-4 py-2.5 text-slate-600">{p.role_label}</td>
                 <td className="px-4 py-2.5 text-slate-600">{when(p.last_sign_in)}{p.last_ip && <p className="text-[11px] text-slate-400">from {p.last_ip}</p>}
@@ -219,6 +224,7 @@ function PeopleTab({ initialStatus }: { initialStatus: string }) {
                 <td className="px-4 py-2.5">
                   {!p.platform_owner && (
                     <div className="flex flex-wrap justify-end gap-1.5">
+                      {p.role !== 'admin' && <button type="button" aria-expanded={openPerson === p.id} onClick={() => setOpenPerson(openPerson === p.id ? '' : p.id)} className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700">Features{blocks.data?.people[p.id]?.length ? ` (${blocks.data.people[p.id].length} off)` : ''}</button>}
                       {p.locked_minutes > 0 && <button disabled={!!busy} onClick={() => act(p, 'unlock')} className="inline-flex items-center gap-1 rounded-md border border-amber-300 px-2 py-1 text-xs font-semibold text-amber-800"><LockOpen size={12} /> Unlock</button>}
                       {p.two_factor && <button disabled={!!busy} onClick={() => act(p, 'reset_two_factor')} className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700">Reset two-step</button>}
                       {p.active && <button disabled={!!busy} onClick={() => act(p, 'sign_out')} className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700"><LogOut size={12} /> Sign out</button>}
@@ -229,6 +235,8 @@ function PeopleTab({ initialStatus }: { initialStatus: string }) {
                   )}
                 </td>
               </tr>
+              {openPerson === p.id && <tr><td colSpan={5} className="px-4 pb-3"><PersonBlocks person={p} blocks={blocks} /></td></tr>}
+              </Fragment>
             ))}
             {data && !data.results.length && <tr><td colSpan={5} className="py-10 text-center text-slate-500">No one matches.</td></tr>}
           </tbody>

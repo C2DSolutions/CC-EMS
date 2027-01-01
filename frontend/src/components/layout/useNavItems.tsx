@@ -74,6 +74,7 @@ export function useNavItems(): MenuItem[] {
   const isAdmin = role === 'admin';
   usePlanStore((s) => s.sub);  // re-render when the plan loads
   const hasModule = usePlanStore((s) => s.has);
+  const isBlocked = usePlanStore((s) => s.blocked);
 
   // Map a sub-item href to the permission module it belongs to (best-effort).
   const moduleForHref = (href: string): string | null => {
@@ -395,6 +396,14 @@ export function useNavItems(): MenuItem[] {
     menuItems = [menuItems[0], till, ...menuItems.slice(1)];
   }
   menuItems = filterByPermissions(menuItems);
+  // Features the office has switched off for this person are hidden (the server refuses them anyway).
+  const FEATURE_OF: Record<string, string> = {
+    attendance: 'attendance', results: 'results', progress: 'results', gradebook: 'results', examination: 'results',
+    assignments: 'assignments', quizzes: 'quizzes', timetable: 'timetable', behaviour: 'behaviour', fees: 'fees',
+    documents: 'documents', certificates: 'documents', library: 'library', transport: 'transport', cafeteria: 'cafeteria',
+    messages: 'messages',
+  };
+  menuItems = menuItems.filter((item) => !isBlocked(FEATURE_OF[item.id] || ''));
   // Optional areas outside the school's plan are hidden (the server refuses them anyway).
   menuItems = menuItems.filter((item) => {
     const module = PLAN_MODULE[item.id];

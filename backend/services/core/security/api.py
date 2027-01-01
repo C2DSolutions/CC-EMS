@@ -20,7 +20,7 @@ from rest_framework.response import Response
 from services.core.accounts.decorators import filter_students_for_user, get_user_role, is_admin
 from services.core.audit.models import AuditLog
 
-from . import policy
+from . import access_blocks, policy
 from .access import ROLE_LABELS, ROLE_MATRIX, ROLE_ORDER, AREAS, UUID_RE, area_of, school_people
 from .models import SignInEvent
 from services.core.accounts.models import AccountDeletionRequest
@@ -330,6 +330,35 @@ def roles(request):
         'roles': [{'code': r, 'label': ROLE_LABELS[r], 'count': counts.get(r, 0)} for r in ROLE_ORDER],
         'areas': [{'area': area, 'access': access} for area, access in ROLE_MATRIX],
     })
+
+
+@api_view(['GET', 'PUT'])
+@permission_classes([IsAuthenticated])
+def access_blocks_view(request):
+    """Features switched off. PUT {group, blocked: [...]} for everyone in a group, or {user, blocked: [...]} for one."""
+    school, error = _admin_school(request)
+    if error:
+        return error
+    data = access_blocks.saved(school)
+    if request.method == 'PUT':
+        body = request.data or {}
+        blocked = body.get('blocked')
+        if not isinstance(blocked, list) or any(k not in access_blocks.FEATURES for k in blocked):
+            return Response({'error': 'Choose features from the list.'}, status=status.HTTP_400_BAD_REQUEST)
+        group, user_id = body.get('group'), str(body.get('user') or '')
+        if group:
+            if group not in access_blocks.GROUPS:
+                return Response({'error': 'Unknown group.'}, status=status.HTTP_400_BAD_REQUEST)
+            data = access_blocks.save(school, group=group, blocked=blocked)
+        else:
+            role = {str(uid): r for uid, r in school_people(school).items()}.get(user_id)
+            if role is None:
+                return Response({'error': 'That person does not belong to this school.'}, status=status.HTTP_404_NOT_FOUND)
+            if access_blocks.group_of(role) is None:
+                return Response({'error': "Administrators can't be restricted."}, status=status.HTTP_400_BAD_REQUEST)
+            data = access_blocks.save(school, user_id=user_id, blocked=blocked)
+    return Response({**data, 'features': [{'key': k, 'label': v[0]} for k, v in access_blocks.FEATURES.items()],
+                     'group_labels': access_blocks.GROUPS})
 
 
 # ---- My own sign-ins and data ---------------------------------------------------------------------------------

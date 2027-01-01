@@ -39,6 +39,7 @@ export default function PortalOverview() {
   }, [id]);
 
   if (kidsLoading || !kids.length) return null;
+  const show = (feature: string) => !data?.hidden?.includes(feature);
 
   return (
     <section className="space-y-3" aria-label="Portal overview">
@@ -64,51 +65,51 @@ export default function PortalOverview() {
           )}
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <Tile to={`${home}/attendance`} icon={CalendarCheck} title="Attendance">
+            {show('attendance') && <Tile to={`${home}/attendance`} icon={CalendarCheck} title="Attendance">
               <p className="text-2xl font-black text-slate-900">{data.attendance.rate != null ? `${data.attendance.rate}%` : '—'}</p>
               <p className="text-xs text-slate-500">
                 {data.attendance.absent + data.attendance.excused} absent · {data.attendance.late} late {data.attendance.period}
                 {data.attendance.today ? <> · today <b className="capitalize">{data.attendance.today.replace('_', ' ')}</b></> : null}
               </p>
-            </Tile>
-            <Tile to={`${home}/progress`} icon={GraduationCap} title={data.grades.term ? `Grades · ${data.grades.term.name}` : 'Grades'}>
+            </Tile>}
+            {show('results') && <Tile to={`${home}/progress`} icon={GraduationCap} title={data.grades.term ? `Grades · ${data.grades.term.name}` : 'Grades'}>
               <p className="text-2xl font-black text-slate-900">{data.grades.average != null ? `${data.grades.average}%` : '—'}</p>
               <p className="text-xs text-slate-500">
                 {data.grades.subjects.length} subject(s){data.grades.missing ? <span className="text-rose-600 font-semibold"> · {data.grades.missing} missing</span> : null}
               </p>
-            </Tile>
-            <Tile to={`${home}/assignments`} icon={BookOpen} title="Work due">
+            </Tile>}
+            {show('assignments') && <Tile to={`${home}/assignments`} icon={BookOpen} title="Work due">
               <p className="text-2xl font-black text-slate-900">{data.assignments.due_count}</p>
               <p className="text-xs text-slate-500">
                 next 2 weeks{data.assignments.overdue_count ? <span className="text-rose-600 font-semibold"> · {data.assignments.overdue_count} overdue</span> : null}
               </p>
-            </Tile>
-            <Tile to={`${home}/fees`} icon={Wallet} title="Fees">
+            </Tile>}
+            {show('fees') && <Tile to={`${home}/fees`} icon={Wallet} title="Fees">
               <p className={`text-2xl font-black ${data.fees.overdue_invoices ? 'text-rose-600' : 'text-slate-900'}`}>{formatMoney(data.fees.balance)}</p>
               <p className="text-xs text-slate-500">
                 {data.fees.next_due ? `next due ${fmt(data.fees.next_due.due_date)}` : 'nothing due'}
                 {data.fees.last_payment ? ` · last paid ${fmt(data.fees.last_payment.date)}` : ''}
               </p>
-            </Tile>
-            <Tile to="/messages" icon={Mail} title="Messages">
+            </Tile>}
+            {show('messages') && <Tile to="/messages" icon={Mail} title="Messages">
               <p className="text-2xl font-black text-slate-900">{data.messages.unread}</p>
               <p className="text-xs text-slate-500">unread · {data.messages.announcements} new announcement(s)</p>
-            </Tile>
-            <Tile to={`${home}/behaviour`} icon={Star} title="Behaviour">
+            </Tile>}
+            {show('behaviour') && <Tile to={`${home}/behaviour`} icon={Star} title="Behaviour">
               <p className="text-2xl font-black text-slate-900">{data.behaviour.points} pts</p>
               <p className="text-xs text-slate-500">{data.behaviour.merits} merits · {data.behaviour.incidents} incidents</p>
-            </Tile>
-            <Tile to={`${home}/progress`} icon={TrendingUp} title="Progress">
+            </Tile>}
+            {show('results') && <Tile to={`${home}/progress`} icon={TrendingUp} title="Progress">
               <p className="text-sm font-semibold text-slate-700 mt-1">Term by term grades, attendance and behaviour</p>
-            </Tile>
-            <Tile to={`${home}/documents`} icon={FileText} title="Documents">
+            </Tile>}
+            {show('documents') && <Tile to={`${home}/documents`} icon={FileText} title="Documents">
               <p className="text-2xl font-black text-slate-900">{data.documents.count}</p>
               <p className="text-xs text-slate-500 truncate">{data.documents.latest[0] ? `latest: ${data.documents.latest[0].title}` : 'no documents yet'}</p>
-            </Tile>
+            </Tile>}
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-            <div className={card}>
+            {show('assignments') && <div className={card}>
               <h3 className="text-sm font-black text-slate-800 flex items-center gap-1.5 mb-2"><BookOpen size={14} /> Due soon</h3>
               {data.assignments.due_soon.length === 0 && data.assignments.overdue.length === 0 ? <p className="text-xs text-slate-400">Nothing due in the next two weeks.</p> : (
                 <ul className="divide-y divide-slate-100 text-sm">
@@ -120,8 +121,8 @@ export default function PortalOverview() {
                   ))}
                 </ul>
               )}
-            </div>
-            <div className={card}>
+            </div>}
+            {show('assignments') && <div className={card}>
               <h3 className="text-sm font-black text-slate-800 flex items-center gap-1.5 mb-2"><GraduationCap size={14} /> Recently marked</h3>
               {data.assignments.recently_marked.length === 0 ? <p className="text-xs text-slate-400">No marked work in the last month.</p> : (
                 <ul className="divide-y divide-slate-100 text-sm">
@@ -133,7 +134,7 @@ export default function PortalOverview() {
                   ))}
                 </ul>
               )}
-            </div>
+            </div>}
             <div className={card}>
               <h3 className="text-sm font-black text-slate-800 flex items-center gap-1.5 mb-2"><CalendarDays size={14} /> Coming up</h3>
               {data.upcoming.length === 0 ? <p className="text-xs text-slate-400">Nothing on the calendar for the next two weeks.</p> : (

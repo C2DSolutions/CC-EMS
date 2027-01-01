@@ -135,6 +135,13 @@ def _released(term, student) -> bool:
 # Assignments (gradebook + homework)
 # ---------------------------------------------------------------------------
 
+def _hidden(request) -> set:
+    """Features the office has switched off for this person: the summaries leave them out too."""
+    from services.core.security.access_blocks import blocked_for
+
+    return blocked_for(request.user, getattr(request, 'tenant', None))
+
+
 def assignment_items(student, since: date | None = None) -> list[dict]:
     """Published gradebook assignments for the student's classes plus class homework, newest first."""
     from services.education.academics.models import Homework, HomeworkSubmission
@@ -380,14 +387,32 @@ def overview(request, student_id):
     if not _staff(request.user):
         docs = docs.filter(Q(visible_to_family=True) | Q(from_family=True))
 
-    return Response({
+    data = {
         'student': _student_payload(request, s), 'today': today.isoformat(), 'alerts': alerts,
         'attendance': att, 'grades': grades,
         'assignments': {'due_soon': due[:6], 'due_count': len(due), 'overdue': overdue[:5], 'overdue_count': len(overdue),
                         'recently_marked': marked},
         'fees': fees, 'messages': messages, 'upcoming': upcoming[:8], 'behaviour': behaviour,
         'documents': {'count': docs.count(), 'latest': [_doc_payload(d) for d in docs[:3]]},
-    })
+    }
+    hidden = _hidden(request)
+    empty_attendance = {'total': 0, 'present': 0, 'late': 0, 'absent': 0, 'excused': 0, 'early_dismissal': 0, 'rate': None}
+    blank = {
+        'attendance': ('attendance', {**empty_attendance, 'period': '', 'this_month': empty_attendance, 'today': None, 'recent_absences': []}),
+        'results': ('grades', {'term': None, 'average': None, 'subjects': [], 'missing': 0}),
+        'assignments': ('assignments', {'due_soon': [], 'due_count': 0, 'overdue': [], 'overdue_count': 0, 'recently_marked': []}),
+        'fees': ('fees', {'balance': 0, 'open_invoices': 0, 'overdue_invoices': 0, 'overdue_amount': 0, 'next_due': None, 'last_payment': None}),
+        'messages': ('messages', {'unread': 0, 'announcements': 0}),
+        'behaviour': ('behaviour', {'points': 0, 'merits': 0, 'incidents': 0, 'open_incidents': 0}),
+        'documents': ('documents', {'count': 0, 'latest': []}),
+    }
+    for feature in hidden & set(blank):
+        key, value = blank[feature]
+        data[key] = value
+    area = {'results': 'grades'}
+    data['alerts'] = [a for a in data['alerts'] if a['area'] not in {area.get(f, f) for f in hidden}]
+    data['hidden'] = sorted(hidden)
+    return Response(data)
 
 
 @api_view(['GET'])
@@ -435,6 +460,12 @@ def progress(request, student_id):
     # Trend: compare the latest two terms with an average.
     graded = [r for r in rows if r['average'] is not None]
     trend = round(graded[-1]['average'] - graded[-2]['average'], 1) if len(graded) >= 2 else None
+    hidden = _hidden(request)  # results off closes this whole page; these two parts can be off on their own
+    if 'attendance' in hidden:
+        months = []
+        rows = [{**r, 'attendance_rate': None, 'absences': 0, 'late': 0} for r in rows]
+    if 'behaviour' in hidden:
+        rows = [{**r, 'merits': 0, 'incidents': 0} for r in rows]
     return Response({'student': _student_payload(request, s), 'terms': rows, 'subjects': subjects, 'months': months,
                      'trend': trend})
 
@@ -520,7 +551,7 @@ def documents(request, student_id):
     return Response({'student': _student_payload(request, s), 'can_manage': staff,
                      'categories': [{'value': v, 'label': l} for v, l in StudentDocument.CATEGORIES],
                      'documents': [_doc_payload(d, request.user) for d in qs],
-                     'report_cards': report_cards, 'certificates': certs})
+                     'report_cards': [] if 'results' in _hidden(request) else report_cards, 'certificates': certs})
 
 
 @api_view(['GET', 'PATCH', 'DELETE'])

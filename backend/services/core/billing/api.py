@@ -82,7 +82,10 @@ def my_subscription(request):
         return Response({'status': 'none', 'modules': list(MODULES)})
     sub = service.subscription_for(school)
     modules = list(MODULES) if sub is None else list(sub.plan.modules or [])
-    base = {'status': sub.effective_status() if sub else 'legacy', 'modules': modules, 'can_write': sub.can_write() if sub else True}
+    from services.core.security import access_blocks
+
+    base = {'status': sub.effective_status() if sub else 'legacy', 'modules': modules, 'can_write': sub.can_write() if sub else True,
+            'blocked': sorted(access_blocks.blocked_for(request.user, school))}
     if not is_admin(request.user):
         return Response(base)
     data = _subscription(sub, school)

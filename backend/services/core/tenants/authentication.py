@@ -44,6 +44,9 @@ class TenantJWTAuthentication(JWTAuthentication):
             from services.core.billing.service import check_request
 
             check_request(request, result[0], school)  # modules outside the plan; read-only after a lapse
+            from services.core.security import access_blocks
+
+            access_blocks.check(request, result[0], school)  # features the school's office has switched off
             if request.method not in ('GET', 'HEAD', 'OPTIONS') and not result[0].is_superuser:
                 from services.core.accounts.decorators import get_user_role
                 from services.core.security import role_policy

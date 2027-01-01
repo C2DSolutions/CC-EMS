@@ -75,7 +75,14 @@ async function download(url: string, params: Query, filename: string) {
   URL.revokeObjectURL(href);
 }
 
+export interface AccessBlocksData {
+  groups: Record<string, string[]>; people: Record<string, string[]>;
+  features: { key: string; label: string }[]; group_labels: Record<string, string>;
+}
+
 const securityService = {
+  accessBlocks: () => api.get('/security/access-blocks/').then((r) => r.data as AccessBlocksData),
+  saveAccessBlocks: (body: { group?: string; user?: string; blocked: string[] }) => api.put('/security/access-blocks/', body).then((r) => r.data as AccessBlocksData),
   rules: () => api.get('/security/rules/').then((r) => r.data as { idle_minutes: number; password_min_length: number }),
   overview: () => api.get('/security/overview/').then((r) => r.data as Overview),
   settings: () => api.get('/security/settings/').then((r) => r.data as { settings: SecurityRules; limits: Record<keyof SecurityRules, [number, number]> }),

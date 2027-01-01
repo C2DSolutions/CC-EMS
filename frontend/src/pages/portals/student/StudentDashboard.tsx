@@ -10,6 +10,7 @@ import NotificationBell from '@/components/notifications/NotificationBell';
 import tenantService from '@/services/tenant.service';
 import { cur } from '@/utils/currency';
 import PortalOverview from '@/components/portal/PortalOverview';
+import { usePlanStore } from '@/store/planStore';
 
 interface FeeItem {
   amount: number;
@@ -25,6 +26,7 @@ export default function StudentDashboard() {
 
   const [loading, setLoading] = useState(true);
   const [student, setStudent] = useState<any | null>(null);
+  const blocked = usePlanStore((s) => s.sub?.blocked);  // features the office has switched off
   const [feeItems, setFeeItems] = useState<FeeItem[]>([]);
   const [attendance, setAttendance] = useState<{
     present: number; leave: number; absent: number;
@@ -193,6 +195,8 @@ export default function StudentDashboard() {
       </div>
     );
   }
+
+  const show = (feature: string) => !blocked?.includes(feature);
 
   if (!student) {
     return (
@@ -390,7 +394,7 @@ export default function StudentDashboard() {
             <div className="space-y-6">
               
               {/* 1. Attendance Report */}
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-3xs p-5 space-y-4">
+              {show('attendance') && <div className="bg-white rounded-2xl border border-slate-200 shadow-3xs p-5 space-y-4">
                 <div className="flex items-center gap-2 border-b border-slate-50 pb-2">
                   <span className="w-5 h-5 rounded-full bg-blue-50 text-blue-650 flex items-center justify-center font-bold text-xs">1</span>
                   <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider">
@@ -454,10 +458,10 @@ export default function StudentDashboard() {
                     <span className="block text-[8px] font-black text-slate-400 uppercase tracking-wider">Absents</span>
                   </div>
                 </div>
-              </div>
+              </div>}
 
               {/* 2. Class Tests Report */}
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-3xs p-5 space-y-4">
+              {show('results') && <div className="bg-white rounded-2xl border border-slate-200 shadow-3xs p-5 space-y-4">
                 <div className="flex items-center gap-2 border-b border-slate-50 pb-2">
                   <span className="w-5 h-5 rounded-full bg-blue-50 text-blue-650 flex items-center justify-center font-bold text-xs">2</span>
                   <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider">
@@ -472,7 +476,7 @@ export default function StudentDashboard() {
                     <p className="text-[9px] text-slate-400 font-bold">No academic class test scores found.</p>
                   </div>
                 </div>
-              </div>
+              </div>}
 
             </div>
 
@@ -480,7 +484,7 @@ export default function StudentDashboard() {
             <div className="space-y-6">
               
               {/* 3. Examination Report */}
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-3xs p-5 space-y-4">
+              {show('results') && <div className="bg-white rounded-2xl border border-slate-200 shadow-3xs p-5 space-y-4">
                 <div className="flex items-center gap-2 border-b border-slate-50 pb-2">
                   <span className="w-5 h-5 rounded-full bg-blue-50 text-blue-650 flex items-center justify-center font-bold text-xs">3</span>
                   <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider">
@@ -495,10 +499,10 @@ export default function StudentDashboard() {
                     <p className="text-[9px] text-slate-400 font-bold">No final board exam results found.</p>
                   </div>
                 </div>
-              </div>
+              </div>}
 
               {/* 4. Fee Report */}
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-3xs p-5 space-y-4">
+              {show('fees') && <div className="bg-white rounded-2xl border border-slate-200 shadow-3xs p-5 space-y-4">
                 <div className="flex items-center gap-2 border-b border-slate-50 pb-2">
                   <span className="w-5 h-5 rounded-full bg-blue-50 text-blue-650 flex items-center justify-center font-bold text-xs">4</span>
                   <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider">
@@ -539,7 +543,7 @@ export default function StudentDashboard() {
                     })
                   )}
                 </div>
-              </div>
+              </div>}
 
             </div>
 

@@ -3,6 +3,7 @@ import { Outlet, useNavigate } from 'react-router-dom';
 import Header from '@/components/layout/Header';
 import Sidebar from '@/components/layout/Sidebar';  // Default import
 import TopNav from '@/components/layout/TopNav';
+import WeatherBar from '@/components/dashboard/WeatherBar';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUIStore } from '@/store/uiStore';
 import { initGlobalTheme } from '@/utils/theme';
@@ -37,7 +38,8 @@ export function Layout({ children }: LayoutProps) {
   // Staff roles get the top menu by default (and can switch to the side menu); students and parents keep the compact side menu.
   const topMenu = navLayout === 'top' && role !== 'student' && role !== 'parent';
   useIdleSignOut();
-  const hasAi = usePlanStore((s) => s.has('ai'));
+  const hasAi = usePlanStore((s) => s.has('ai') && !s.blocked('ai'));
+  const { pathname } = useLocation();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   // Apply General Settings theme globally (sidebar/header/accent) to all pages
@@ -106,6 +108,7 @@ export function Layout({ children }: LayoutProps) {
         <SubscriptionBanner />
         <DemoBanner />
         <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto p-3 outline-none">
+          {['/dashboard', '/student', '/parent', '/teacher'].includes(pathname.replace(/\/$/, '')) && <WeatherBar />}
           {children || <Outlet />}
         </main>
       </div>

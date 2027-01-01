@@ -28,6 +28,7 @@ export interface Overview {
   upcoming: CalendarItem[];
   behaviour: { points: number; merits: number; incidents: number; open_incidents: number };
   documents: { count: number; latest: PortalDocument[] };
+  hidden?: string[];
 }
 export interface Progress {
   student: PortalStudent; trend: number | null;

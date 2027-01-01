@@ -6,6 +6,7 @@ interface PlanState {
   sub: MySubscription | null;
   refresh: () => Promise<void>;
   has: (module: string) => boolean;
+  blocked: (feature: string) => boolean;
 }
 
 export const usePlanStore = create<PlanState>((set, get) => ({
@@ -15,4 +16,5 @@ export const usePlanStore = create<PlanState>((set, get) => ({
   },
   // Until the plan is known, show everything (the server still enforces it).
   has: (module) => !get().sub || get().sub!.modules.includes(module),
+  blocked: (feature) => !!get().sub?.blocked?.includes(feature),
 }));

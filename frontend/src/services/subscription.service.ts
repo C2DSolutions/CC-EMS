@@ -11,6 +11,7 @@ export interface Plan {
 export interface MySubscription {
   status: 'trialing' | 'active' | 'past_due' | 'read_only' | 'suspended' | 'cancelled' | 'legacy' | 'none';
   modules: string[]; can_write: boolean;
+  blocked?: string[];  // features the school's office has switched off for this person
   // Administrators only:
   plan?: Plan | null; status_label?: string; billing_cycle?: 'monthly' | 'yearly'; trial_ends_at?: string | null;
   trial_days_left?: number | null; current_period_end?: string | null; cancel_at_period_end?: boolean; grace_ends_at?: string | null;

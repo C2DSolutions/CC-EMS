@@ -21,7 +21,7 @@ from rest_framework.response import Response
 from services.core.accounts.decorators import filter_students_for_user, get_user_role, is_admin
 
 from .models import ContactChangeRequest, Guardian, Household, Student
-from .portal import _attendance, _average, _current_term, _student_payload, _subject_grades, assignment_items
+from .portal import _hidden, _attendance, _average, _current_term, _student_payload, _subject_grades, assignment_items
 
 RELATION = dict(Guardian.RELATIONSHIPS)
 
@@ -123,6 +123,17 @@ def family(request):
     today = timezone.localdate()
     term = _current_term()
     children = [child_summary(request, k, term, today) for k in kids]
+    hidden = _hidden(request)
+    blank = {'attendance': {'today': None, 'attendance_rate': None, 'absences': 0},
+             'results': {'average': None, 'missing': 0},
+             'assignments': {'due_count': 0, 'overdue_count': 0, 'next_due': None},
+             'fees': {'balance': 0, 'overdue_fees': 0},
+             'behaviour': {'open_incidents': 0}}
+    if hidden:  # the alert lines are sentences about these numbers, so they go as a whole
+        for child in children:
+            for feature in hidden & set(blank):
+                child.update(blank[feature])
+            child['alerts'] = []
     households = _households(kids)
     mine = ContactChangeRequest.objects.filter(requested_by=request.user).select_related('guardian', 'household', 'requested_by')[:20]
     return Response({

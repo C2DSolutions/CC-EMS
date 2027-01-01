@@ -18,6 +18,7 @@ urlpatterns = [
     path('timestamps/<uuid:anchor_id>/', trust.timestamp_token),
     path('people/', api.people),
     path('people/<uuid:user_id>/', api.person_action),
+    path('access-blocks/', api.access_blocks_view),
     path('roles/', api.roles),
     path('me/', api.me),
     path('me/sign-out-everywhere/', api.sign_out_everywhere),
