@@ -28,7 +28,7 @@ export const DEFAULT_THEME = {
   themeMode: 'light' as ThemeMode,
   accentColor: 'teal',
   radius: '0.5rem',
-  fontFamily: 'system',
+  fontFamily: 'inter',
   placement: 'LTR',
   sidebarBg: 'Light',
   headerBg: 'White',

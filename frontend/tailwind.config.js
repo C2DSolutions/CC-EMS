@@ -27,7 +27,7 @@ export default {
         bookCover: 'bookCover 2s ease-in-out infinite',
       },
       fontFamily: {
-        sans: ['Roboto', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        sans: ['var(--font-sans, Roboto)', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
         display: ['Mulish', '"Museo Sans"', 'Roboto', 'sans-serif'],
         heading: ['Mulish', '"Museo Sans"', 'Roboto', 'sans-serif'],
       },
