@@ -2,13 +2,39 @@ import { useEffect, useState } from 'react';
 import { Loader2, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import privacy, { LegalDoc } from '@/services/privacy.service';
+import billing, { type Plan } from '@/services/subscription.service';
+
+const price = (amount: number, currency: string) => new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount);
+
+/** The plans and their prices, shown with the terms. The server sends them to school administrators only. */
+function Plans({ plans }: { plans: Plan[] }) {
+  return (
+    <div className="mt-3 whitespace-normal rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3">
+      <p className="font-semibold text-slate-900">Subscription plans</p>
+      <ul className="mt-2 space-y-1 text-xs text-slate-600">
+        {plans.map((p) => (
+          <li key={p.code} className="flex flex-wrap justify-between gap-x-3">
+            <span>{p.name}{p.student_limit ? ` · up to ${p.student_limit} students` : ''}</span>
+            <span className="font-semibold text-slate-800">{price(p.price_monthly, p.currency)} / month · {price(p.price_yearly, p.currency)} / year</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 /** After sign-in: new versions of the privacy notice or terms are shown and must be accepted to continue. */
 export default function AcceptanceGate() {
   const [docs, setDocs] = useState<LegalDoc[]>([]);
   const [open, setOpen] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [plans, setPlans] = useState<Plan[]>([]);
   useEffect(() => { privacy.pending().then(setDocs).catch(() => undefined); }, []);
+  const hasTerms = docs.some((d) => d.kind === 'terms');
+  useEffect(() => {
+    if (!hasTerms) return;
+    billing.mine().then((s) => setPlans((s.plans ?? []).filter((p) => !p.contact_sales))).catch(() => undefined);
+  }, [hasTerms]);
   if (!docs.length) return null;
   const accept = async () => {
     setBusy(true);
@@ -30,6 +56,7 @@ export default function AcceptanceGate() {
         <div className="p-5 overflow-y-auto text-sm text-slate-700 whitespace-pre-line leading-relaxed">
           <p className="font-semibold text-slate-900">{doc.title} <span className="font-normal text-slate-500">· version {doc.version}{doc.school ? ` · ${doc.school}` : ''}</span></p>
           {doc.summary_of_changes && <p className="mt-1 text-xs text-slate-500">What changed: {doc.summary_of_changes}</p>}
+          {doc.kind === 'terms' && plans.length > 0 && <Plans plans={plans} />}
           <div className="mt-3">{doc.body}</div>
         </div>
         <div className="p-4 border-t border-slate-100 flex justify-end">

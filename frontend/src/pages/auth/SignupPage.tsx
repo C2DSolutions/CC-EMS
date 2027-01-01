@@ -8,7 +8,6 @@ import { useAuthStore } from '@/store/authStore';
 import { useLocaleStore } from '@/store/localeStore';
 import { LANGUAGES } from '@/i18n/languages';
 import { browserTimezone, guessCurrency } from '@/i18n/guessCurrency';
-import billing, { type Plan } from '@/services/subscription.service';
 import { googleSignInError } from '@/utils/googleSignInError';
 
 interface GoogleState {
@@ -41,7 +40,6 @@ export default function SignupPage() {
     // Default to the language the visitor already picked on the sign-in page.
     currency: '', language: useLocaleStore.getState().userLanguage || i18n.language || 'en', timezone: initialZone(),
   });
-  const [plans, setPlans] = useState<Plan[]>([]);
   const [googleToken, setGoogleToken] = useState(fromGoogle.googleToken || '');
   const [googleEmail, setGoogleEmail] = useState(fromGoogle.googleToken ? fromGoogle.email || '' : '');
   const [showPassword, setShowPassword] = useState(false);
@@ -59,15 +57,6 @@ export default function SignupPage() {
       })
       .catch(() => setForm((f) => ({ ...f, currency: f.currency || 'USD' })));
   }, []);
-
-  // Pakistan's prices for a school in rupees, dollar prices for any other.
-  const priceCurrency = form.currency === 'PKR' ? 'PKR' : 'USD';
-  useEffect(() => {
-    if (!form.currency) return;
-    let current = true;
-    billing.plans(priceCurrency).then((p) => { if (current) setPlans(p.filter((x) => !x.contact_sales)); }).catch(() => { if (current) setPlans([]); });
-    return () => { current = false; };
-  }, [form.currency, priceCurrency]);
 
   const currencies = useMemo(
     () => [...(config?.currencies || [])].sort((a, b) => a.name.localeCompare(b.name)),
@@ -195,22 +184,6 @@ export default function SignupPage() {
             </select>
           </div>
           <p className="-mt-2 text-xs text-slate-500">{t('signup.currencyHint')} {t('signup.languageHint')}</p>
-          {plans.length > 0 && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3">
-              <p className="text-sm font-semibold text-slate-700">{t('signup.plansTitle', { defaultValue: 'Free for 30 days, then choose a plan' })}</p>
-              <ul className="mt-2 space-y-1 text-xs text-slate-600">
-                {plans.map((p) => (
-                  <li key={p.code} className="flex justify-between gap-3">
-                    <span>{p.name}{p.student_limit ? ` · ${t('signup.planStudents', { count: p.student_limit, defaultValue: 'up to {{count}} students' })}` : ''}</span>
-                    <span className="font-semibold text-slate-800 whitespace-nowrap">
-                      {new Intl.NumberFormat(undefined, { style: 'currency', currency: p.currency, maximumFractionDigits: 0 }).format(p.price_monthly)}
-                      {` / ${t('signup.perMonth', { defaultValue: 'month' })}`}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
         </fieldset>
 
         {googleToken ? (
