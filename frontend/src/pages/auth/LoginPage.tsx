@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocaleStore } from '@/store/localeStore';
 import { TwoStepNeeded } from '@/store/authStore';
 import TwoStepCodeForm from '@/components/auth/TwoStepCodeForm';
+import { googleSignInError } from '@/utils/googleSignInError';
 
 type LoginRole = 'admin' | 'employee' | 'student';
 
@@ -172,8 +173,7 @@ export default function LoginPage() {
         navigate('/signup', { state: { googleToken: idToken, email: err.response.data.email, name: err.response.data.name } });
         return;
       }
-      if (err?.code === 'auth/popup-closed-by-user' || err?.code === 'auth/cancelled-popup-request') return;
-      setError(err?.response?.data?.error || t('auth.errorGoogle'));
+      setError(googleSignInError(err, t));
     } finally {
       setGoogleLoading(false);
     }

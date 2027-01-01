@@ -9,6 +9,7 @@ import { useLocaleStore } from '@/store/localeStore';
 import { LANGUAGES } from '@/i18n/languages';
 import { browserTimezone, guessCurrency } from '@/i18n/guessCurrency';
 import billing, { type Plan } from '@/services/subscription.service';
+import { googleSignInError } from '@/utils/googleSignInError';
 
 interface GoogleState {
   googleToken?: string;
@@ -125,8 +126,7 @@ export default function SignupPage() {
       setGoogleEmail(auth.currentUser?.email || '');
       await submit(token);
     } catch (err: any) {
-      if (err?.code === 'auth/popup-closed-by-user' || err?.code === 'auth/cancelled-popup-request') return;
-      setError(t('auth.errorGoogle'));
+      setError(googleSignInError(err, t));
     }
   };
 
