@@ -449,10 +449,10 @@ class ParentDashboardView(generics.GenericAPIView):
                 total = attendance_records.count()
                 present = attendance_records.filter(status='present').count()
                 late = attendance_records.filter(status='late').count()
-                attendance_percentage = round(((present + late) / total * 100) if total > 0 else 94.0, 1)
+                attendance_percentage = round((present + late) / total * 100, 1) if total > 0 else None
 
                 avg_result = ExamResult.objects.filter(student=student).aggregate(avg=Avg('percentage'))['avg']
-                gpa_val = "3.85 (A+)" if avg_result is None else f"{round(float(avg_result), 1)}%"
+                gpa_val = None if avg_result is None else f"{round(float(avg_result), 1)}%"
 
                 student_invoices = Invoice.objects.filter(student=student)
                 balance_due = sum(inv.balance_due for inv in student_invoices)
@@ -460,8 +460,8 @@ class ParentDashboardView(generics.GenericAPIView):
                 data = {
                     'is_student': True,
                     'student_name': student.full_name,
-                    'class': student.current_class.name if student.current_class else "Grade 1",
-                    'section': student.current_section.name if student.current_section else "Section B",
+                    'class': student.current_class.name if student.current_class else None,
+                    'section': student.current_section.name if student.current_section else None,
                     'student_id': student.student_id,
                     'attendance_percentage': attendance_percentage,
                     'gpa': gpa_val,
@@ -481,7 +481,7 @@ class ParentDashboardView(generics.GenericAPIView):
                 total = attendance_records.count()
                 present = attendance_records.filter(status='present').count()
                 late = attendance_records.filter(status='late').count()
-                attendance_percentage = round(((present + late) / total * 100) if total > 0 else 94.0, 1)
+                attendance_percentage = round((present + late) / total * 100, 1) if total > 0 else None
 
                 s_invoices = Invoice.objects.filter(student=s)
                 balance_due = sum(inv.balance_due for inv in s_invoices)
@@ -490,7 +490,7 @@ class ParentDashboardView(generics.GenericAPIView):
                 children.append({
                     'id': str(s.id),
                     'name': s.full_name,
-                    'class': s.current_class.name if s.current_class else "Grade 1",
+                    'class': s.current_class.name if s.current_class else None,
                     'attendance_percentage': attendance_percentage,
                     'fee_status': fee_status,
                     'fee_balance': float(balance_due),
@@ -504,17 +504,7 @@ class ParentDashboardView(generics.GenericAPIView):
             }
             return Response(data)
         
-        # Fallback response for active user session so no 404 or 500 is thrown
-        return Response({
-            'is_student': True,
-            'student_name': user.full_name or "Sana Rana",
-            'class': "Grade 1",
-            'section': "Section B",
-            'student_id': "STU00043",
-            'attendance_percentage': 94.0,
-            'gpa': "3.85 (A+)",
-            'fee_balance': 6600.0,
-        })
+        return Response({'error': 'No student is linked to this account.'}, status=status.HTTP_404_NOT_FOUND)
 
 
 @api_view(['GET'])
