@@ -28,7 +28,7 @@ daphne>=4.2.3
 psycopg2-binary>=2.9
 
 # AI Assistant
-openai>=1.30
+openai>=3.66.0
 anthropic>=1.8
 
 # Firebase / Google OAuth
