@@ -303,13 +303,25 @@ def get_current_user(request):
     user = request.user
     
     # Handle updates (PUT/PATCH)
+    notice = {}
     if request.method in ['PUT', 'PATCH']:
+        # Never claim to have changed a password here: that is settings/change-password/.
+        if request.data.get('password') or request.data.get('new_password'):
+            return Response({'error': 'The password cannot be changed here. Reload the page and try again.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        new_email = str(request.data.get('email') or '').strip().lower()
+        if new_email and new_email != user.email.lower():
+            from services.core.security.password import request_email_change
+
+            code, message = request_email_change(request, user, new_email,
+                                                 str(request.data.get('current_password') or ''))
+            if code != 200:
+                return Response({'error': message}, status=code)
+            notice = {'pending_email': new_email, 'message': message}  # unchanged until the link is opened
         if 'full_name' in request.data:
             name_parts = request.data['full_name'].split(' ', 1)
             user.first_name = name_parts[0]
             user.last_name = name_parts[1] if len(name_parts) > 1 else ''
-        if 'email' in request.data:
-            user.email = request.data['email']
         if 'phone' in request.data:
             user.phone = request.data['phone']
         user.save()
@@ -326,6 +338,7 @@ def get_current_user(request):
         'portal_path': portal_path_for(role),
         'student': _serialize_student(student_obj),
         **({'children': [_serialize_student(s) for s in _get_children_for_user(user)]} if role == 'parent' else {}),
+        **notice,
     })
 
     

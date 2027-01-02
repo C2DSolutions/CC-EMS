@@ -146,7 +146,7 @@ import IntegrationsPage from '@/pages/settings/IntegrationsPage'
 import ImportPage from '@/pages/education/ImportPage'
 import LegalPage from '@/pages/LegalPage'
 import StudentDataPage from '@/pages/StudentDataPage'
-import { ResetPasswordPage, VerifyEmailPage } from '@/pages/auth/ResetPasswordPage'
+import { ConfirmEmailChangePage, ResetPasswordPage, VerifyEmailPage } from '@/pages/auth/ResetPasswordPage'
 import PrivacyConsentPage from '@/pages/PrivacyConsentPage'
 import HelpCentrePage from '@/pages/help/HelpCentrePage'
 import TicketsPage from '@/pages/help/TicketsPage'
@@ -351,6 +351,7 @@ function App() {
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/verify-email" element={<VerifyEmailPage />} />
+              <Route path="/confirm-email-change" element={<ConfirmEmailChangePage />} />
               <Route path="/legal/school/:code" element={<LegalPage />} />
               <Route path="/legal/student-data/:code" element={<StudentDataPage />} />
               <Route path="/legal/:kind" element={<LegalPage />} />

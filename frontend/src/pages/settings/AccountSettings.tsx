@@ -6,13 +6,12 @@ import { toast } from 'sonner';
 import api from '@/services/api';
 import { API_ENDPOINTS } from '@/services/apiEndpoints';
 import { useAuth } from '@/contexts/AuthContext';
-import { useAuthStore } from '@/store/authStore';
+import settingsService from '@/services/settings.service';
 import MySecurityPanel from '@/components/security/MySecurityPanel';
 import AppAndNotifications from '@/components/settings/AppAndNotifications';
 
 interface AccountData {
   email: string;
-  password: string;
   timezone: string;
   currency: string;
   symbol: string;
@@ -20,7 +19,6 @@ interface AccountData {
 
 const DEFAULT: AccountData = {
   email: '',
-  password: '',
   timezone: 'America/New_York',
   currency: 'Dollars (USD)',
   symbol: '$'
@@ -33,7 +31,7 @@ export default function AccountSettings() {
   const [schoolName, setSchoolName] = useState('Your School');
   const [schoolLogo, setSchoolLogo] = useState('');
 
-  const [showSummaryPass, setShowSummaryPass] = useState(false);
+  const [passwords, setPasswords] = useState({ current: '', next: '', again: '' });
   const [editOpen, setEditOpen] = useState(false);
   const [draft, setDraft] = useState<AccountData>(DEFAULT);
   const [showPass, setShowPass] = useState(false);
@@ -52,41 +50,29 @@ export default function AccountSettings() {
       } catch (e) { /* a failure here is ignored */ }
     }
 
-    const savedAccount = localStorage.getItem('account_settings');
-    if (savedAccount) {
-      try {
-        const a = JSON.parse(savedAccount);
-        Object.assign(base, {
-          email: a.email ?? base.email,
-          password: a.password ?? base.password,
-          timezone: a.timezone ?? base.timezone,
-          currency: a.currency ?? base.currency,
-          symbol: a.symbol ?? base.symbol
-        });
-      } catch (e) { /* a failure here is ignored */ }
-    } else {
-      api.get(API_ENDPOINTS.SETTINGS).then(res => {
-        if (res.data && res.data.account) {
-          const a = res.data.account;
-          setData(prev => ({ ...prev, ...{
-            email: a.email ?? prev.email,
-            timezone: a.timezone ?? prev.timezone,
-            currency: a.currency ?? prev.currency,
-            symbol: a.symbol ?? prev.symbol
-          } }));
-        }
-      }).catch(err => console.log('Backend account settings fallback'));
-    }
+    setData(base);
+
+    api.get(API_ENDPOINTS.SETTINGS).then(res => {
+      const a = res.data?.account;
+      if (a) {
+        setData(prev => ({
+          ...prev,
+          timezone: a.timezone ?? prev.timezone,
+          currency: a.currency ?? prev.currency,
+          symbol: a.symbol ?? prev.symbol
+        }));
+      }
+    }).catch(() => console.log('Backend account settings fallback'));
 
     api.get('/auth/me/').then(res => {
-      if (res.data && res.data.email) base.email = res.data.email;
-    }).catch(err => console.log('Backend auth get fallback'));
-
-    setData(base);
+      const email = res.data?.email;
+      if (email) setData(prev => ({ ...prev, email }));
+    }).catch(() => console.log('Backend auth get fallback'));
   }, [user]);
 
   const openEdit = () => {
     setDraft({ ...data });
+    setPasswords({ current: '', next: '', again: '' });
     setShowPass(false);
     setEditOpen(true);
   };
@@ -150,19 +136,39 @@ export default function AccountSettings() {
     }));
   };
 
+  const emailChanged = draft.email.trim().toLowerCase() !== data.email.toLowerCase();
+  // The school's settings can only be saved by an administrator.
+  const isAdmin = user?.role === 'admin' || !!user?.is_superuser;
+
   const handleSave = async () => {
+    const { current, next, again } = passwords;
+    if (next !== again) return toast.error('The two new passwords are different.');
+    if ((next || emailChanged) && !current) return toast.error('Enter your current password.');
+
     setSaving(true);
+    let passwordChanged = false;
     try {
-      const response = await api.put('/auth/me/', { email: draft.email, password: draft.password });
-      if (response.data && response.data.user) {
-        useAuthStore.getState().setUser(response.data.user);
+      // Password first: changing it afterwards would cancel the email confirmation link.
+      if (next) {
+        await settingsService.changePassword(current, next);
+        passwordChanged = true;
+        setPasswords({ current: next, next: '', again: '' });
+        toast.success('Password changed.');
       }
-      const extra = { timezone: draft.timezone, currency: draft.currency, symbol: draft.symbol };
-      localStorage.setItem('account_settings', JSON.stringify({ email: draft.email, password: draft.password, ...extra }));
-      await api.put(API_ENDPOINTS.SETTINGS, { account: { email: draft.email, ...extra } });
-      setData({ ...draft });
+      let pending = '';
+      if (emailChanged) {
+        const response = await api.put('/auth/me/', { email: draft.email.trim(), current_password: next || current });
+        pending = response.data?.message || '';
+      }
+      if (isAdmin) {
+        const extra = { timezone: draft.timezone, currency: draft.currency, symbol: draft.symbol };
+        await api.put(API_ENDPOINTS.SETTINGS, { account: extra });
+      }
+      // The email stays as it was until the link in the new inbox is opened.
+      setData({ ...draft, email: data.email });
       setEditOpen(false);
-      toast.success('Account settings updated successfully!');
+      if (pending) toast.success(pending, { duration: 10000 });
+      else if (!passwordChanged) toast.success('Account settings updated successfully!');
     } catch (err: any) {
       const errorMsg = err.response?.data?.error || 'Failed to update account settings.';
       toast.error(errorMsg);
@@ -209,16 +215,7 @@ export default function AccountSettings() {
         {/* Details */}
         <div className="p-6 space-y-3">
           <DetailRow icon={<Mail className="w-4 h-4" />} label="Username / Email" value={data.email} />
-          <DetailRow
-            icon={<Lock className="w-4 h-4" />}
-            label="Password"
-            value={showSummaryPass ? data.password : '••••••••••••'}
-            action={
-              <button type="button" onClick={() => setShowSummaryPass(v => !v)} className="text-slate-400 hover:text-slate-600">
-                {showSummaryPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-              </button>
-            }
-          />
+          <DetailRow icon={<Lock className="w-4 h-4" />} label="Password" value="••••••••••••" />
           <DetailRow icon={<Calendar className="w-4 h-4" />} label="Time Zone" value={data.timezone} />
           <DetailRow icon={<Tag className="w-4 h-4" />} label="Currency" value={`${schoolLocale.currency_name} (${schoolLocale.currency_symbol})`} />
           <DetailRow icon={<Tag className="w-4 h-4" />} label="Subscription" value={<span className="px-2 py-0.5 bg-green-50 text-green-700 font-extrabold rounded text-[10px]">YEARLY</span>} />
@@ -246,15 +243,25 @@ export default function AccountSettings() {
 
             <div className="p-6 space-y-4">
               <div>
-                <label className="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1.5">USERNAME / EMAIL *</label>
-                <Input value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} className="text-xs h-10 rounded-xl border-slate-200" />
+                <label htmlFor="acc-email" className="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1.5">USERNAME / EMAIL *</label>
+                <Input id="acc-email" type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} className="text-xs h-10 rounded-xl border-slate-200" />
+                {emailChanged && <p className="mt-1 text-[11px] text-slate-500">We send a link to the new address. Your email changes when you open it.</p>}
               </div>
               <div className="relative">
-                <label className="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1.5">PASSWORD *</label>
-                <Input type={showPass ? 'text' : 'password'} value={draft.password} onChange={(e) => setDraft({ ...draft, password: e.target.value })} className="text-xs h-10 rounded-xl border-slate-200 pr-10" />
-                <button type="button" onClick={() => setShowPass(v => !v)} className="absolute right-3 top-8 text-slate-400 hover:text-slate-600">
+                <label htmlFor="acc-current" className="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1.5">Current password</label>
+                <Input id="acc-current" autoComplete="current-password" type={showPass ? 'text' : 'password'} value={passwords.current} onChange={(e) => setPasswords({ ...passwords, current: e.target.value })} className="text-xs h-10 rounded-xl border-slate-200 pr-10" />
+                <button type="button" onClick={() => setShowPass(v => !v)} aria-label={showPass ? 'Hide passwords' : 'Show passwords'} className="absolute right-3 top-8 text-slate-400 hover:text-slate-600">
                   {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
+                <p className="mt-1 text-[11px] text-slate-500">Needed only to change your email or password.</p>
+              </div>
+              <div>
+                <label htmlFor="acc-new" className="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1.5">New password</label>
+                <Input id="acc-new" autoComplete="new-password" type={showPass ? 'text' : 'password'} value={passwords.next} onChange={(e) => setPasswords({ ...passwords, next: e.target.value })} className="text-xs h-10 rounded-xl border-slate-200" />
+              </div>
+              <div>
+                <label htmlFor="acc-again" className="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1.5">New password again</label>
+                <Input id="acc-again" autoComplete="new-password" type={showPass ? 'text' : 'password'} value={passwords.again} onChange={(e) => setPasswords({ ...passwords, again: e.target.value })} className="text-xs h-10 rounded-xl border-slate-200" />
               </div>
               <div>
                 <label className="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-1.5">TIME ZONE *</label>

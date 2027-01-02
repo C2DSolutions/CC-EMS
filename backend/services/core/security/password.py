@@ -6,6 +6,8 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core import signing
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 
@@ -14,6 +16,8 @@ from . import mailer, policy
 RESET_LIMIT = 5  # per email address and per IP address, per hour
 VERIFY_SALT = 'email-verification'
 VERIFY_DAYS = 3
+CHANGE_SALT = 'email-change'
+CHANGE_HOURS = 24
 
 
 def app_origin(request) -> str:
@@ -115,3 +119,90 @@ def confirm_verification(token: str) -> tuple[bool, str]:
         user.email_verified = True
         user.save(update_fields=['email_verified'])
     return True, 'Thank you, your email address is confirmed.'
+
+
+# ---- Changing the sign-in address -------------------------------------------------------------------------------
+# The address is what people sign in with and where reset links go, so it only changes after (1) the current
+# password and (2) a link opened from the new address. The old address is told both times.
+
+
+def can_deliver_mail() -> bool:
+    """False when mail only goes to the server console, so a link we promise would never arrive."""
+    backend = settings.EMAIL_BACKEND
+    if backend.endswith('TenantEmailBackend'):
+        from services.core.tenants.context import get_current_tenant
+        from services.education.integrations.email_backend import school_smtp
+
+        if school_smtp(get_current_tenant())[0] is not None:
+            return True
+        backend = settings.FALLBACK_EMAIL_BACKEND
+    return not backend.endswith(('console.EmailBackend', 'dummy.EmailBackend'))
+
+
+def request_email_change(request, user, new_email: str, current_password: str) -> tuple[int, str]:
+    """(HTTP status, message). 200 means a confirmation link went to the new address; nothing has changed yet."""
+    key = f'emailchange:{user.pk}'
+    if cache.get(key, 0) >= RESET_LIMIT:
+        return 429, 'Too many attempts. Try again in an hour.'
+    if not user.has_usable_password():
+        return 400, 'Set a password first with "Forgot password?" on the sign-in page, then change your email.'
+    if not current_password:
+        return 400, 'Enter your current password to change your email.'
+    if not user.check_password(current_password):
+        cache.set(key, cache.get(key, 0) + 1, 3600)
+        return 400, 'Current password is incorrect.'
+    try:
+        validate_email(new_email)
+    except ValidationError:
+        return 400, 'Enter a valid email address.'
+    if get_user_model().objects.filter(email__iexact=new_email).exclude(pk=user.pk).exists():
+        return 400, 'Another account already uses that email address.'
+    if not can_deliver_mail():
+        return 503, 'Your email address cannot be changed yet: this system is not set up to send email.'
+    cache.set(key, cache.get(key, 0) + 1, 3600)  # also limits how many links one account can send
+
+    # The password fingerprint cancels the link if the password is changed or reset in the meantime.
+    token = signing.dumps({'u': str(user.pk), 'o': user.email.lower(), 'n': new_email,
+                           'h': user.get_session_auth_hash()}, salt=CHANGE_SALT)
+    link = f'{app_origin(request)}/confirm-email-change?token={token}'
+    school = policy.user_school(user)
+    name = getattr(school, 'name', '')
+    text, html = mailer.layout('Confirm your new email address', [
+        f'Someone asked to use {new_email} to sign in, instead of {user.email}.',
+        f'The link works for {CHANGE_HOURS} hours. If this was not you, ignore this email; nothing changes.',
+    ], button=('Confirm this address', link), school_name=name)
+    if not mailer.send('email_change', [new_email], 'Confirm your new email address', text, html, school=school):
+        return 503, 'The email could not be sent. Try again later.'
+    text, html = mailer.layout('A change of email address was requested', [
+        f'Someone signed in to your account asked to change its address from {user.email} to {new_email}.',
+        'If this was not you, change your password now and tell the school office.',
+    ], school_name=name)
+    mailer.send('email_change_notice', [user.email], 'A change of email address was requested', text, html, school=school)
+    return 200, f'We sent a link to {new_email}. Your email changes when you open it.'
+
+
+def confirm_email_change(token: str) -> tuple[bool, str]:
+    try:
+        data = signing.loads(token, salt=CHANGE_SALT, max_age=CHANGE_HOURS * 3600)
+    except signing.SignatureExpired:
+        return False, 'This link has expired. Ask for the change again in Account settings.'
+    except signing.BadSignature:
+        return False, 'This link is not valid.'
+    User = get_user_model()
+    user = User.objects.filter(pk=data['u'], is_active=True).first()
+    if user is None or user.email.lower() != data['o'] or user.get_session_auth_hash() != data['h']:
+        return False, 'This link is not valid any more.'
+    old, new = user.email, data['n']
+    if User.objects.filter(email__iexact=new).exclude(pk=user.pk).exists():
+        return False, 'Another account already uses that email address.'
+    user.email = new
+    user.email_verified = True
+    user.firebase_uid = None  # unlink the Google account of the old address
+    user.save(update_fields=['email', 'email_verified', 'firebase_uid'])
+    school = policy.user_school(user)
+    text, html = mailer.layout('Your sign-in email was changed', [
+        f'Your account now signs in with {new} instead of {old}.',
+        'If this was not you, tell the school office straight away.',
+    ], school_name=getattr(school, 'name', ''))
+    mailer.send('email_changed', [old], 'Your sign-in email was changed', text, html, school=school)
+    return True, f'Done. Sign in with {new} from now on.'

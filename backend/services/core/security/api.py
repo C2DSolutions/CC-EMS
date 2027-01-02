@@ -483,6 +483,14 @@ def verify_email_confirm(request):
     return Response({'message': message} if ok else {'error': message}, status=status.HTTP_200_OK if ok else status.HTTP_400_BAD_REQUEST)
 
 
+@api_view(['POST'])
+@permission_classes([AllowAny])
+@authentication_classes([])
+def email_change_confirm(request):
+    ok, message = pw.confirm_email_change(str((request.data or {}).get('token') or ''))
+    return Response({'message': message} if ok else {'error': message}, status=status.HTTP_200_OK if ok else status.HTTP_400_BAD_REQUEST)
+
+
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def email_log(request):

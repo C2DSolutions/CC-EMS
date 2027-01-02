@@ -81,4 +81,35 @@ export function VerifyEmailPage() {
   );
 }
 
+/** /confirm-email-change?token=… (sent to the new address). A button, so that mail scanners can't confirm it. */
+export function ConfirmEmailChangePage() {
+  const [params] = useSearchParams();
+  const [state, setState] = useState<{ ok: boolean; message: string } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const confirm = async () => {
+    setLoading(true);
+    try {
+      const r = await api.post('/security/email-change/confirm/', { token: params.get('token') || '' }, { skipGlobalToast: true } as any);
+      setState({ ok: true, message: r.data.message });
+    } catch (e: any) {
+      setState({ ok: false, message: e?.response?.data?.error || 'This link is not valid.' });
+    } finally {
+      setLoading(false);
+    }
+  };
+  return (
+    <AuthShell>
+      <h1 className="text-2xl font-bold text-slate-900">Confirm your new email</h1>
+      {!state ? (
+        <button type="button" onClick={confirm} disabled={loading} className="auth-primary-btn mt-6">{loading && <Loader2 className="w-4 h-4 animate-spin" />} Confirm this address</button>
+      ) : (
+        <p role="status" className={`mt-6 flex items-center gap-2 rounded-xl border p-4 text-sm ${state.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-rose-200 bg-rose-50 text-rose-900'}`}>
+          {state.ok ? <CheckCircle2 className="w-4 h-4" /> : <XCircle className="w-4 h-4" />} {state.message}
+        </p>
+      )}
+      <Link to="/login" className="mt-6 inline-block text-sm font-semibold text-brand hover:underline">Go to sign in</Link>
+    </AuthShell>
+  );
+}
+
 export default ResetPasswordPage;

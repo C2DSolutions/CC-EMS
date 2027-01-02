@@ -27,6 +27,7 @@ urlpatterns = [
     path('password-reset/confirm/', api.password_reset_confirm),
     path('verify-email/send/', api.verify_email_send),
     path('verify-email/confirm/', api.verify_email_confirm),
+    path('email-change/confirm/', api.email_change_confirm),
     path('emails/', api.email_log),
     path('me/deletion-request/', api.deletion_request),
     path('setup-checks/', setup_checks.setup_checks),
