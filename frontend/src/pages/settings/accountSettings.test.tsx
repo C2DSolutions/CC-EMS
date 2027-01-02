@@ -9,6 +9,8 @@ vi.mock('@/services/api', () => ({
 vi.mock('@/services/settings.service', () => ({ default: { changePassword: vi.fn() } }));
 const auth = { user: { email: 'amy@hillside.test', role: 'admin' } };
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => auth }));
+const setTokens = vi.hoisted(() => vi.fn());
+vi.mock('@/store/authStore', () => ({ useAuthStore: { getState: () => ({ setTokens }) } }));
 vi.mock('@/components/security/MySecurityPanel', () => ({ default: () => null }));
 vi.mock('@/components/settings/AppAndNotifications', () => ({ default: () => null }));
 
@@ -32,7 +34,7 @@ beforeEach(() => {
   auth.user = { email: 'amy@hillside.test', role: 'admin' };
   get.mockResolvedValue({ data: {} });
   put.mockResolvedValue({ data: {} });
-  changePassword.mockResolvedValue({ data: {} });
+  changePassword.mockResolvedValue({ data: { access: 'new-access', refresh: 'new-refresh' } });
 });
 
 describe('Account settings', () => {
@@ -44,6 +46,7 @@ describe('Account settings', () => {
     save();
     await waitFor(() => expect(changePassword).toHaveBeenCalledWith('Old-password-1', 'Brand-new-pass-7'));
     await waitFor(() => expect(put).toHaveBeenCalled());
+    expect(setTokens).toHaveBeenCalledWith('new-access', 'new-refresh');
     expect(put.mock.calls.map((c) => c[0])).toEqual(['/tenants/settings/']);
     expect(JSON.stringify(put.mock.calls)).not.toContain('pass');
     expect(localStorage.setItem).not.toHaveBeenCalled(); // storage is a stub in tests: check the calls

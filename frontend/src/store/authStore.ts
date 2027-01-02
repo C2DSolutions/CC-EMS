@@ -66,6 +66,8 @@ interface AuthState {
   startSession: (data: { access: string; refresh: string; user: AuthUser }) => AuthUser;
   /** Second step of signing in (P8): the challenge from TwoStepNeeded plus a code from the app or a recovery code. */
   completeTwoStep: (challenge: string, code: string) => Promise<AuthUser>;
+  /** Replace the tokens of the current session (after a password change). */
+  setTokens: (access: string, refresh: string) => void;
   logout: () => void;
   setUser: (user: AuthUser | null) => void;
 }
@@ -158,6 +160,13 @@ export const useAuthStore = create<AuthState>()(
           loading: false,
         });
         return user;
+      },
+
+      setTokens: (access, refresh) => {
+        localStorage.setItem('access_token', access);
+        localStorage.setItem('refresh_token', refresh);
+        applyAuthHeader(access);
+        set({ accessToken: access, refreshToken: refresh });
       },
 
       logout: () => {

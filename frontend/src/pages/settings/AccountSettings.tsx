@@ -7,6 +7,7 @@ import api from '@/services/api';
 import { API_ENDPOINTS } from '@/services/apiEndpoints';
 import { useAuth } from '@/contexts/AuthContext';
 import settingsService from '@/services/settings.service';
+import { useAuthStore } from '@/store/authStore';
 import MySecurityPanel from '@/components/security/MySecurityPanel';
 import AppAndNotifications from '@/components/settings/AppAndNotifications';
 
@@ -150,10 +151,12 @@ export default function AccountSettings() {
     try {
       // Password first: changing it afterwards would cancel the email confirmation link.
       if (next) {
-        await settingsService.changePassword(current, next);
+        const { data: session } = await settingsService.changePassword(current, next);
+        // The server ended the old sessions, this one included: carry on with the new tokens.
+        if (session?.access) useAuthStore.getState().setTokens(session.access, session.refresh);
         passwordChanged = true;
         setPasswords({ current: next, next: '', again: '' });
-        toast.success('Password changed.');
+        toast.success('Password changed. Other devices have been signed out.');
       }
       let pending = '';
       if (emailChanged) {

@@ -26,41 +26,6 @@ from services.education.students.views import (
     update_student_activity,
 )
 
-@api_view(['GET', 'PUT', 'PATCH'])
-@permission_classes([IsAuthenticated])
-def current_user_view(request):
-    """Get or update current user"""
-    from django.contrib.auth import get_user_model
-    User = get_user_model()
-    
-    if request.method == 'GET':
-        user = request.user
-        return Response({
-            'id': str(user.id),
-            'email': user.email,
-            'full_name': user.get_full_name() or user.email,
-            'role': getattr(user, 'role', 'user'),
-            'is_active': user.is_active,
-        })
-    
-    elif request.method in ['PUT', 'PATCH']:
-        user = request.user
-        if 'full_name' in request.data:
-            parts = request.data['full_name'].split(' ', 1)
-            user.first_name = parts[0]
-            user.last_name = parts[1] if len(parts) > 1 else ''
-        if 'email' in request.data:
-            user.email = request.data['email']
-        user.save()
-        return Response({
-            'id': str(user.id),
-            'email': user.email,
-            'full_name': user.get_full_name() or user.email,
-            'role': getattr(user, 'role', 'user'),
-            'is_active': user.is_active,
-        })
-
-
 class StudentListCreateView(VersionedViewMixin, _StudentListCreateView):
     serializer_class = StudentSerializerV1
     serializer_classes_by_version = {'v1': StudentSerializerV1}
@@ -922,5 +887,4 @@ __all__ = [
     'get_student_timeline', 'log_student_action',
     'teachers_list_view', 'teacher_detail_view',
     'invoices_list_view', 'invoice_detail_view',
-    'current_user_view',
 ]

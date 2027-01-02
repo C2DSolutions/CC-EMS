@@ -1,5 +1,6 @@
 """Changing your own password and sign-in email from Account settings."""
 import re
+import time
 
 import pytest
 from django.core import mail
@@ -14,6 +15,7 @@ ME = '/api/v1/auth/me/'
 CHANGE_PASSWORD = '/api/v1/auth/settings/change-password/'
 CONFIRM = '/api/v1/security/email-change/confirm/'
 LOGIN = '/api/v1/auth/login/'
+REFRESH = '/api/v1/auth/token/refresh/'
 PASSWORD = 'Old-password-1'
 
 
@@ -121,3 +123,18 @@ def test_email_stays_when_no_mail_can_be_sent(acc, settings):
 def test_other_profile_fields_need_no_password(acc):
     r = acc['client'].put(ME, {'email': 'AMY@hillside.test', 'full_name': 'Amy Khan'}, format='json')
     assert r.status_code == 200 and _email(acc) == 'amy@hillside.test' and acc['amy'].last_name == 'Khan'
+
+
+@pytest.mark.django_db
+def test_changing_the_password_signs_out_other_devices(acc):
+    other = _client(acc['amy'])
+    old_refresh = str(RefreshToken.for_user(acc['amy']))
+    time.sleep(1.1)  # sign-out times are whole seconds
+    r = acc['client'].post(CHANGE_PASSWORD, {'old_password': PASSWORD, 'new_password': 'Brand-new-pass-7'}, format='json')
+    assert r.status_code == 200
+    assert other.get(ME).status_code == 401
+    assert APIClient().post(REFRESH, {'refresh': old_refresh}, format='json').status_code == 401
+    mine = APIClient()
+    mine.credentials(HTTP_AUTHORIZATION=f"Bearer {r.json()['access']}")
+    assert mine.get(ME).status_code == 200
+    assert APIClient().post(REFRESH, {'refresh': r.json()['refresh']}, format='json').status_code == 200

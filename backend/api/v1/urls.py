@@ -190,5 +190,4 @@ urlpatterns = [
     path('features/', include('services.core.features.urls')),
     path('tour/', include('services.core.tour.urls')),
     path('education/', include('services.education.urls')),
-    path('auth/me/', views.current_user_view, name='current-user'),
 ]

@@ -7,6 +7,7 @@ from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from services.core.tenants.utils import resolve_tenant_for_user
 
@@ -165,7 +166,7 @@ def change_password(request):
     user = request.user
     if not user.check_password(old_password):
         return Response({'error': 'Current password is incorrect.'}, status=status.HTTP_400_BAD_REQUEST)
-    from services.core.security.policy import password_problems
+    from services.core.security.policy import password_problems, revoke_sessions
 
     problems = password_problems(new_password, user)  # the school's minimum length + the standard checks
     if problems:
@@ -176,4 +177,8 @@ def change_password(request):
     from services.core.security.password import notify_changed
 
     notify_changed(user)  # an email, so a change the person didn't make is noticed
-    return Response({'message': 'Password changed.'})
+    # Sign out every other device; this one carries on with the new tokens.
+    revoke_sessions(user)
+    refresh = RefreshToken.for_user(user)
+    return Response({'message': 'Password changed. Other devices have been signed out.',
+                     'access': str(refresh.access_token), 'refresh': str(refresh)})
